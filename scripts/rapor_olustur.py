@@ -2,6 +2,7 @@
 
 Gerekenler: uygulama http://127.0.0.1:8000 adresinde çalışıyor olmalı, Google Chrome kurulu olmalı.
 Kullanım:   .venv/bin/python scripts/rapor_olustur.py
+            .venv/bin/python scripts/rapor_olustur.py --metin   (görüntüleri çekmeden sadece metin ve PDF)
 
 DİKKAT: Ekranlarda trigger mesajlarını göstermek için betik demo veritabanında birkaç
 gerçek işlem yapar (açık bir siparişe 1 Çay ekler, çakışan rezervasyon dener, dolu
@@ -14,9 +15,11 @@ import html
 import os
 import http.client
 import re
+import struct
 import subprocess
 import sys
 import urllib.parse
+import zlib
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -38,6 +41,7 @@ HOST, PORT = "127.0.0.1", int(os.environ.get("TF_PORT", "8000"))
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 DOCS = ROOT / "docs"
 EKRAN = DOCS / "ekran"
+SAYFA_MM = 179   # A4 - kenar boşlukları
 STATIC_GECICI = ROOT / "app" / "static" / "_rapor_oturum.html"
 
 
@@ -140,11 +144,65 @@ def q(ad: str) -> str:
 
 
 def kod(*bloklar: str) -> str:
-    return "".join(f"<pre><code>{html.escape(b)}</code></pre>" for b in bloklar)
+    # uzun kodlar sayfa sonunda bölünebilir, kısalar bölünmez
+    return "".join(f"<pre{' class=uzun' if b.count(chr(10)) > 18 else ''}><code>{html.escape(b)}</code></pre>" for b in bloklar)
+
+
+def dolu_alan(yol: Path) -> tuple[int, int, int, int]:
+    """PNG'nin (genişlik, yükseklik, dolu genişlik, dolu yükseklik) değerleri; sağdaki ve alttaki boşluk sayılmaz."""
+    veri, i, idat = yol.read_bytes(), 8, b""
+    while i < len(veri):
+        n, tur = struct.unpack(">I4s", veri[i:i + 8])
+        if tur == b"IHDR":
+            w, h, derinlik, renk = struct.unpack(">IIBB", veri[i + 8:i + 18])
+        elif tur == b"IDAT":
+            idat += veri[i + 8:i + 8 + n]
+        i += n + 12
+    if derinlik != 8 or renk not in (2, 6):
+        return w, h, w, h
+    b = 3 if renk == 2 else 4
+    ham, uz, onceki, satirlar = zlib.decompress(idat), w * b, bytearray(w * b), []
+    for y in range(h):
+        f, s = ham[y * (uz + 1)], bytearray(ham[y * (uz + 1) + 1:(y + 1) * (uz + 1)])
+        for x in range(uz) if f else ():
+            a, u, c = (s[x - b] if x >= b else 0), onceki[x], (onceki[x - b] if x >= b else 0)
+            if f == 1:
+                t = a
+            elif f == 2:
+                t = u
+            elif f == 3:
+                t = (a + u) // 2
+            else:
+                pa, pu, pc = abs(u - c), abs(a - c), abs(a + u - 2 * c)
+                t = a if pa <= pu and pa <= pc else u if pu <= pc else c
+            s[x] = (s[x] + t) & 255
+        satirlar.append(bytes(s))
+        onceki = s
+    zemin = satirlar[-1][-b:]
+    dolu = [y for y, s in enumerate(satirlar) if s != zemin * w]
+    if not dolu:
+        return w, h, w, h
+    sag = max(next((x for x in range(w - 1, -1, -1) if satirlar[y][x * b:x * b + b] != zemin), 0) for y in dolu)
+    return w, h, min(w, sag + 15), min(h, dolu[-1] + 15)
+
+
+def kirpik(yol: str, alt: str, gen_mm: float, w: int, dw: int, dh: int) -> str:
+    """Görüntünün sadece dolu kısmını gen_mm genişliğinde gösterir (dosya değişmez)."""
+    return (f'<figure style="width:{gen_mm:.1f}mm"><div class="kirp" style="height:{gen_mm * dh / dw:.1f}mm">'
+            f'<img src="{yol}" alt="{html.escape(alt)}" style="width:{gen_mm * w / dw:.1f}mm"></div>'
+            f'<figcaption>{html.escape(alt)}</figcaption></figure>')
 
 
 def resim(yol: str, alt: str) -> str:
-    return f'<figure><img src="{yol}" alt="{html.escape(alt)}"><figcaption>{html.escape(alt)}</figcaption></figure>'
+    """Ekran görüntüsü: alttaki boşluk kırpılır, yükseklik en fazla 76 mm."""
+    w, _, _, dh = dolu_alan(DOCS / yol)
+    return kirpik(yol, alt, min(SAYFA_MM, 76 * w / dh), w, w, dh)
+
+
+def tablo_resmi(yol: str, alt: str) -> str:
+    """Tablo görüntüsü: sağı ve altı kırpılır; dar tablolar yan yana sığar."""
+    w, _, dw, dh = dolu_alan(DOCS / yol)
+    return kirpik(yol, alt, min(SAYFA_MM, dw * 0.155), w, dw, dh)
 
 
 def tablo(basliklar: list[str], satirlar: list[list[str]]) -> str:
@@ -153,36 +211,36 @@ def tablo(basliklar: list[str], satirlar: list[list[str]]) -> str:
     return f"<table class='tas'><tr>{bas}</tr>{govde}</table>"
 
 
-def diyagram(yol: str, alt: str) -> str:
-    return f'<figure class="d"><img src="{yol}" alt="{html.escape(alt)}"><figcaption>{html.escape(alt)}</figcaption></figure>'
+def diyagram(yol: str, alt: str, genislik: int = 100) -> str:
+    return f'<figure class="d"><img src="{yol}" alt="{html.escape(alt)}" style="width:{genislik}%"><figcaption>{html.escape(alt)}</figcaption></figure>'
 
 
 def tasarim_bolumu() -> str:
     """Hafta 9-10 slaytlarındaki sırayla: gereksinim → varlık/bağıntı → ER → EER → tablolara dönüşüm → şema"""
     gereksinim = [
-        "Restoranın masaları numara, kapasite (2–12 kişi) ve bölge (salon, bahçe, teras) ile tutulur; her masanın "
-        "anlık durumu <i>boş</i>, <i>dolu</i> ya da <i>rezerve</i> olarak izlenir.",
-        "Menü kategorilere ayrılır. Her ürün tek bir kategoridedir; fiyatı ve hazırlama süresi vardır. "
-        "İçinde ürün olan kategori silinemez.",
-        "Garson bir masaya adisyon (sipariş) açar. Bir masada aynı anda yalnızca bir açık adisyon olabilir. "
-        "Adisyon isteğe bağlı olarak kayıtlı bir müşteriye bağlanabilir.",
-        "Adisyona menüden kalemler eklenir. Kalem, eklendiği andaki fiyatı saklar ve mutfakta "
-        "<i>bekliyor → hazırlanıyor → hazır → servis</i> durumlarından geçer. Aynı ürün farklı notla iki kez eklenebilir.",
-        "Hesap kapatılırken ödeme türü (nakit / kart) ve %0–50 arası indirim girilir; adisyon toplamı kalemlerden hesaplanır.",
-        "Müşteri telefon numarasıyla tanınır (tekil). Rezervasyon belirli bir masa, gün ve saat için yapılır; "
-        "aynı masaya 2 saat içinde ikinci rezervasyon alınmaz.",
-        "Personel yönetici, garson ya da mutfak rolündedir; her rol farklı ekranlara ve tablolara erişir.",
-        "Önemli işlemler bir işlem günlüğüne yazılır. Günlük ciro ve en çok satan ürünler raporlanır.",
+        "Her masanın numarası, kapasitesi (2-12 kişi) ve bölgesi (salon, bahçe, teras) var. Masa o anda "
+        "<i>boş</i>, <i>dolu</i> ya da <i>rezerve</i> olabiliyor.",
+        "Menü kategorilere ayrılıyor. Her ürün tek bir kategoride, fiyatı ve hazırlama süresi var. "
+        "İçinde ürün olan kategori silinemiyor.",
+        "Garson masaya adisyon (sipariş) açıyor. Bir masada aynı anda tek açık adisyon olabilir. "
+        "İstenirse adisyon kayıtlı bir müşteriye bağlanabiliyor.",
+        "Adisyona menüden kalem ekleniyor. Kalem eklendiği andaki fiyatı saklıyor, mutfakta da sırayla "
+        "<i>bekliyor, hazırlanıyor, hazır, servis</i> durumlarından geçiyor. Aynı ürün farklı notla iki kez eklenebilir.",
+        "Hesap kapatılırken ödeme türü (nakit / kart) ve istenirse %50'ye kadar indirim giriliyor. Toplam kalemlerden hesaplanıyor.",
+        "Müşterileri telefon numarasından ayırt ediyoruz, aynı numara iki kez kaydedilemiyor. Rezervasyon belli bir "
+        "masa, gün ve saat için yapılıyor. Aynı masaya 2 saatten yakın ikinci rezervasyon alınmıyor.",
+        "Personel yönetici, garson ya da mutfak rolünde. Her rol farklı ekranları ve tabloları görüyor.",
+        "Önemli işlemler işlem günlüğüne yazılıyor. Günlük ciro ve en çok satan ürünler raporlanıyor.",
     ]
     bagintilar = [
-        ["AIT", "URUN – KATEGORI", "N : 1", "URUN tam", "Her ürün tek bir kategoridedir, kategorisiz ürün olmaz."],
-        ["SECILEN", "SIPARIS_KALEMI – URUN", "N : 1", "KALEM tam", "Her kalem menüden bir ürünü gösterir."],
-        ["ICERIR", "SIPARIS – SIPARIS_KALEMI", "1 : N", "KALEM tam", "Kalem adisyonsuz var olamaz; adisyon silinince kalemleri de silinir."],
-        ["MASADA", "SIPARIS – MASA", "N : 1", "SIPARIS tam", "Her adisyon bir masada açılır; bir masada zaman içinde çok adisyon olur."],
-        ["ALIR", "SIPARIS – PERSONEL", "N : 1", "SIPARIS tam", "Adisyonu bir personel (garson) açar."],
-        ["ADINA", "SIPARIS – MUSTERI", "N : 1", "kısmi", "Adisyon müşteriye bağlanmak zorunda değildir."],
-        ["AYRILIR", "REZERVASYON – MASA", "N : 1", "REZERVASYON tam", "Her rezervasyon tek bir masa içindir."],
-        ["YAPAR", "REZERVASYON – MUSTERI", "N : 1", "REZERVASYON tam", "Rezervasyonu kayıtlı bir müşteri yapar."],
+        ["AIT", "URUN – KATEGORI", "N : 1", "URUN tam", "Her ürün tek bir kategoride, kategorisiz ürün yok."],
+        ["SECILEN", "SIPARIS_KALEMI – URUN", "N : 1", "KALEM tam", "Her kalem menüdeki bir ürün."],
+        ["ICERIR", "SIPARIS – SIPARIS_KALEMI", "1 : N", "KALEM tam", "Adisyonsuz kalem olmaz, adisyon silinirse kalemleri de siliniyor."],
+        ["MASADA", "SIPARIS – MASA", "N : 1", "SIPARIS tam", "Her adisyon bir masada açılıyor, bir masanın zamanla çok adisyonu oluyor."],
+        ["ALIR", "SIPARIS – PERSONEL", "N : 1", "SIPARIS tam", "Adisyonu bir personel (garson) açıyor."],
+        ["ADINA", "SIPARIS – MUSTERI", "N : 1", "kısmi", "Adisyonu müşteriye bağlamak zorunlu değil."],
+        ["AYRILIR", "REZERVASYON – MASA", "N : 1", "REZERVASYON tam", "Her rezervasyon tek bir masa için."],
+        ["YAPAR", "REZERVASYON – MUSTERI", "N : 1", "REZERVASYON tam", "Rezervasyon kayıtlı bir müşteri adına yapılıyor."],
     ]
     donusum = [
         ["Güçlü varlık", "Aynı niteliklerle bir tablo", "KATEGORI, URUN, MASA, PERSONEL, MUSTERI, SIPARIS, SIPARIS_KALEMI, REZERVASYON, ISLEM_LOG"],
@@ -192,13 +250,13 @@ def tasarim_bolumu() -> str:
         ["Kısmi katılım", "FK NULL olabilir", "siparis.musteri_id (<code>ON DELETE SET NULL</code>)"],
         ["Varoluş bağımlılığı", "<code>ON DELETE CASCADE</code>", "siparis_kalemi → siparis"],
         ["Silinmemesi gereken bağ", "<code>ON DELETE RESTRICT</code>", "urun → kategori, siparis → masa / personel, siparis_kalemi → urun"],
-        ["Türetilmiş nitelik", "Normalde yazılmaz, sorguda hesaplanır", "toplam_tutar ( ) trigger ile güncel tutulur (trg_kalem_toplam); "
-         "odenen_tutar ( ) <code>GENERATED ALWAYS AS … STORED</code>. Ekranlarda sık okunduğu için saklandı."],
-        ["SIPARIS – URUN (M:N)", "Ayrı tablo", "SIPARIS_KALEMI(adet, birim_fiyat, durum …). Aynı ürün aynı adisyonda iki kez olabildiği için "
-         "PK (siparis_id, urun_id) yerine kalem_id seçildi."],
-        ["MUSTERI – MASA (M:N)", "Ayrı tablo", "REZERVASYON(zaman, kisi_sayisi, durum …); aynı müşteri aynı masayı farklı günlerde ayırabilir."],
+        ["Türetilmiş nitelik", "Normalde tabloya yazılmaz", "toplam_tutar'ı trigger güncelliyor (trg_kalem_toplam), odenen_tutar "
+         "<code>GENERATED ALWAYS AS … STORED</code>. Ekranlarda çok okunduğu için ikisini de tabloda tuttuk."],
+        ["SIPARIS – URUN (M:N)", "Ayrı tablo", "SIPARIS_KALEMI(adet, birim_fiyat, durum …). Aynı ürün bir adisyonda iki kez olabildiği için "
+         "PK olarak (siparis_id, urun_id) yerine kalem_id kullandık."],
+        ["MUSTERI – MASA (M:N)", "Ayrı tablo", "REZERVASYON(zaman, kisi_sayisi, durum …). Aynı müşteri aynı masayı farklı günlerde ayırabilir."],
         ["Uzmanlaşma (disjoint, total)", "Alt sınıfların kendi niteliği yoksa tek tablo + tip niteliği",
-         "personel.rol <code>CHECK (rol IN ('admin','garson','mutfak'))</code>; alt sınıf farkı veritabanı rolleriyle (GRANT)"],
+         "personel.rol <code>CHECK (rol IN ('admin','garson','mutfak'))</code>, roller arasındaki fark GRANT ile veriliyor"],
         ["Sayı / alan kısıtları", "<code>CHECK</code>", "kapasite 2–12, fiyat &gt; 0, adet 1–20, indirim 0–50, telefon <code>^05[0-9]{9}$</code>"],
     ]
     return f"""
@@ -211,19 +269,19 @@ def tasarim_bolumu() -> str:
 </section>
 
 <section><h2>ER diyagramı</h2>
-<p>Ders kitabı (Silberschatz) notasyonu: varlık kümesi dikdörtgen, ilişki kümesi baklava; ok “en fazla bir”,
-çift çizgi tam katılım, altı çizili nitelik birincil anahtar, <i>( )</i> türetilmiş nitelik. Çizgilerin üzerindeki
-<i>min..maks</i> değerleri her varlığın ilişkiye kaç kez katıldığını gösterir. ER diyagramında yabancı anahtar
-yazılmaz; ilişkiler tablolara dönüştürülürken eklenir.</p>
-{diyagram("diyagram/er_kitap.svg", "Şekil 1 – TableFlow ER diyagramı")}
+<p class="ac">Diyagramı derste kullandığımız kitap (Silberschatz) notasyonuyla çizdik. Dikdörtgenler varlık, baklavalar ilişki.
+Ok "en fazla bir", çift çizgi tam katılım demek. Altı çizili nitelik birincil anahtar, yanında <i>( )</i> olanlar türetilmiş.
+Çizgilerin üstündeki <i>min..maks</i> değerleri bir varlığın o ilişkiye en az ve en çok kaç kez girdiğini gösteriyor.
+Yabancı anahtarlar burada yok, tablolara çevirirken ekledik.</p>
+{diyagram("diyagram/er_kitap.svg", "Şekil 1: ER diyagramı", 92)}
 </section>
 
 <section><h2>EER: personel uzmanlaşması</h2>
-<p>Personel üç alt sınıfa ayrılır. Uzmanlaşma <b>disjoint</b> (bir personel tek bir roldedir) ve <b>total</b>
-(rolü olmayan personel yoktur); hangi alt sınıfa ait olduğunu <code>rol</code> niteliği belirler. Alt sınıfların
-kendine özgü niteliği olmadığı için ayrı tablo açılmadı; fark, uygulamadaki ekranlar ve veritabanındaki rol
-yetkileriyle (tf_admin, tf_garson, tf_mutfak) sağlanır.</p>
-{diyagram("diyagram/eer_personel.svg", "Şekil 2 – PERSONEL uzmanlaşması")}
+<p class="ac">Personeli üç alt sınıfa ayırdık: yönetici, garson, mutfak. Bir personelin tek rolü olduğu için <b>disjoint</b>,
+rolü olmayan personel olmadığı için <b>total</b>. Hangi alt sınıfta olduğu <code>rol</code> sütunundan belli oluyor.
+Alt sınıfların kendine ait niteliği olmadığı için ayrı tablo açmadık. Aralarındaki fark gördükleri ekranlar ve
+veritabanındaki yetkileri (tf_admin, tf_garson, tf_mutfak).</p>
+{diyagram("diyagram/eer_personel.svg", "Şekil 2: PERSONEL uzmanlaşması", 70)}
 </section>
 
 <section><h2>ER’den tablolara dönüşüm</h2>
@@ -240,8 +298,8 @@ REZERVASYON(<u>rezervasyon_id</u>, masa_id, musteri_id, zaman, kisi_sayisi, duru
 ISLEM_LOG(<u>log_id</u>, zaman, tablo, olay, kullanici, mesaj)</p>
 </section>
 
-<section>{diyagram("diyagram/sema.svg", "Şekil 3 – İlişkisel şema; oklar yabancı anahtarlardan başvurdukları birincil anahtara gider")}</section>
-<section>{diyagram("er_diagram.svg", "Şekil 4 – İlişkisel şema diyagramı, crow’s foot (karga ayağı) gösterimi: sütun tipleri, PK / FK / UNIQUE")}
+<section>{diyagram("diyagram/sema.svg", "Şekil 3: İlişkisel şema. Oklar yabancı anahtardan birincil anahtara gidiyor", 78)}</section>
+<section>{diyagram("er_diagram.svg", "Şekil 4: Aynı şemanın crow's foot gösterimi, sütun tipleri ve anahtarlarla", 80)}
 </section>
 """
 
@@ -301,6 +359,20 @@ def main() -> None:
     rapor_html(e, tablolar)
 
 
+def sadece_metin() -> None:
+    """Var olan görüntülerle raporu yeniden yazar. Kayıt sayıları görüntülerle aynı kalsın diye eski rapordan alınır."""
+    anahtarlar = {"giris": "01", "masalar": "02", "siparis": "03", "mutfak": "04", "rez_index": "05", "rez_trigger": "06",
+                  "menu": "07", "menu_garson": "08", "r_ciro": "09", "r_satan": "10", "r_garson": "11", "r_except": "12",
+                  "r_union": "13", "r_intersect": "14", "yonetim": "15"}
+    e = {k: f"ekran/{next(EKRAN.glob(no + '_*.png')).name}" for k, no in anahtarlar.items()}
+    eski = (DOCS / "rapor.html").read_text(encoding="utf-8")
+    tablolar = [(ad, int(n), f"ekran/tablo_{ad}.png")
+                for ad, n in re.findall(r"<figcaption>(\w+) tablosu \((\d+) kayıt\)", eski)]
+    if len(tablolar) != 9:
+        sys.exit("Eski raporda tablo sayıları bulunamadı, betiği --metin olmadan çalıştırın.")
+    rapor_html(e, tablolar)
+
+
 def rapor_html(e: dict, tablolar: list) -> None:
     T = "sql/01_tables.sql"
     F = "sql/04_functions.sql"
@@ -309,79 +381,90 @@ def rapor_html(e: dict, tablolar: list) -> None:
     def bolum(no, baslik, aciklama, icerik):
         bolumler.append(f'<section><h2><span class="no">{no}</span>{baslik}</h2><p class="req">{aciklama}</p>{icerik}</section>')
 
-    tablo_ozet = "".join(f"<tr><td><code>{a}</code></td><td class='n'>{n}</td></tr>" for a, n, _ in tablolar)
+    tablo_ozet = ("<tr>" + "".join(f"<th>{a}</th>" for a, _, _ in tablolar) + "</tr>"
+                  "<tr>" + "".join(f"<td>{n}</td>" for _, n, _ in tablolar) + "</tr>")
     bolum(1, "En az 4 tablo, her tabloda en az 10 kayıt",
-          "Veritabanında 9 tablo vardır; tümünde 10'dan fazla kayıt bulunur (sql/07_seed.sql).",
-          f"<table class='mini'><tr><th>Tablo</th><th>Kayıt</th></tr>{tablo_ozet}</table>")
-    bolum(2, "Primary key ve foreign key kısıtları",
-          "Her tablonun PRIMARY KEY'i vardır; 8 FOREIGN KEY ilişkisi ER diyagramındaki ilişkilere karşılık gelir.",
+          "9 tablo var. En az kaydı olan kategori, onda da 10 kayıt var. "
+          "Örnek veriler sql/07_seed.sql dosyasında.",
+          f"<table class='mini'>{tablo_ozet}</table>")
+    bolum(2, "Primary key ve foreign key",
+          "Her tablonun primary key'i var. Toplam 8 foreign key var, hepsi ER diyagramındaki bir ilişkiye denk geliyor. "
+          "Örnek olarak siparis ve siparis_kalemi tabloları aşağıda.",
           kod(parca(T, "CREATE TABLE siparis (", ");\n"), parca(T, "CREATE TABLE siparis_kalemi (", ");\n")))
     bolum(3, "Silme kısıtı ve sayı kısıtı",
-          "Silme kısıtı: <code>ON DELETE RESTRICT</code> (ürünü olan kategori, siparişte geçen ürün, siparişi olan "
-          "personel silinemez). Sayı kısıtları: <code>CHECK</code> ile kapasite 2–12, fiyat &gt; 0, adet 1–20, indirim 0–50. "
-          "Arayüzde Menü › Kategoriler › sil ve Sipariş › Adet ile tetiklenir.",
+          "Silme kısıtı için <code>ON DELETE RESTRICT</code> kullandık. İçinde ürün olan kategori, siparişte geçen ürün ve "
+          "siparişi olan personel ya da masa silinemiyor. Sayı kısıtları <code>CHECK</code> ile: kapasite 2-12, fiyat 0'dan büyük, "
+          "adet 1-20, indirim 0-50. Menüden dolu bir kategoriyi silmeye çalışınca ya da adisyona 25 adet girince hata mesajı çıkıyor.",
           kod(parca(T, "CREATE TABLE urun (", ");\n"), parca(T, "CREATE TABLE masa (", ");\n"))
-          + resim(e["menu"], "Menü: ürünü olan 'Tatlılar' kategorisini silme denemesi → ON DELETE RESTRICT mesajı"))
+          + resim(e["menu"], "İçinde ürün olan Tatlılar kategorisi silinemiyor"))
     bolum(4, "Arayüzden insert, update, delete",
-          "Sipariş ekranında kalem ekleme (INSERT), adet değiştirme (UPDATE), kalem silme (DELETE); ayrıca menü, "
-          "rezervasyon ve personel ekranlarında ekleme/güncelleme/silme vardır (app/queries.py).",
+          "Adisyonda kalem ekleme INSERT, adet değiştirme UPDATE, kalem silme DELETE yapıyor. Menü ve Yönetim ekranlarında da "
+          "ekleme, güncelleme ve silme var. Uygulamadaki bütün sorgular app/queries.py dosyasında.",
           kod(q("KALEM_EKLE"), q("KALEM_ADET"), q("KALEM_SIL"), q("URUN_GUNCELLE"), q("REZERVASYON_EKLE"))
-          + resim(e["siparis"], "Adisyon çekmecesi: ürün eklenince trigger mesajı sol altta bildirim olarak görünür"))
-    bolum(5, "Girilen değere göre sonuç listeleyen sorgu",
-          "Rezervasyon ekranında telefon ya da isim girilir, eşleşen müşteriler listelenir; seçilen müşterinin "
-          "rezervasyonları view'dan gelir. Kişi sayısı / saat / bölge girilerek uygun masalar listelenir.",
+          + resim(e["siparis"], "Adisyona çay ekleyince trigger mesajı sol altta çıkıyor"))
+    bolum(5, "Girilen değere göre listeleme",
+          "Rezervasyonlar ekranında telefon ya da isim yazınca eşleşen müşteriler listeleniyor. Müşteri seçilince "
+          "rezervasyonları geliyor. Kişi sayısı, saat ve bölge girince de uygun masalar listeleniyor.",
           kod(q("MUSTERI_ARA_TELEFON"), q("MUSTERI_REZERVASYONLARI")))
-    bolum(6, "Arayüzden çağrılan view",
-          "Üç view vardır: masa planı (<code>v_masa_durumu</code>), mutfak ekranı (<code>v_mutfak_kuyrugu</code>), "
-          "rezervasyon listesi (<code>v_rezervasyon_detay</code>).",
+    bolum(6, "View",
+          "Üç view var: masa planı için <code>v_masa_durumu</code>, mutfak ekranı için <code>v_mutfak_kuyrugu</code>, "
+          "rezervasyon listesi için <code>v_rezervasyon_detay</code>. Örnek olarak mutfak view'ını koyduk.",
           kod(parca("sql/03_views.sql", "CREATE VIEW v_mutfak_kuyrugu AS"), q("MUTFAK_KUYRUGU"))
-          + resim(e["masalar"], "Salon ekranı: masa planı (v_masa_durumu)") + resim(e["mutfak"], "Mutfak ekranı (v_mutfak_kuyrugu)"))
-    bolum(7, "Index ve index üzerinden arama",
-          "Müşteri araması <code>idx_musteri_telefon</code> (telefon text_pattern_ops) ve <code>idx_musteri_ad</code> "
-          "(lower(ad_soyad) ifade index'i) üzerinden çalışır. musteri tablosunda 1.220 kayıt vardır; arayüz aramanın "
-          "EXPLAIN planını gösterir ve kullanılan index'in adını yazar.",
+          + resim(e["masalar"], "Salon ekranı (v_masa_durumu)") + resim(e["mutfak"], "Mutfak ekranı (v_mutfak_kuyrugu)"))
+    bolum(7, "Index",
+          "Müşteri aramasında iki index kullanıyoruz: telefon için <code>idx_musteri_telefon</code>, isim için "
+          "<code>idx_musteri_ad</code>. Aramayı LIKE '0532%' gibi yaptığımız için <code>text_pattern_ops</code> gerekiyor. "
+          "Tablo küçük olunca PostgreSQL index kullanmayabiliyor, o yüzden musteri tablosuna 1220 kayıt ekledik. "
+          "Index'in kullanıldığı SQL panelindeki EXPLAIN çıktısından görülüyor.",
           kod(parca("sql/02_indexes.sql", "CREATE INDEX idx_musteri_telefon"),
               parca("sql/02_indexes.sql", "CREATE INDEX idx_musteri_ad"), q("MUSTERI_ARA_TELEFON"))
-          + resim(e["rez_index"], "Telefonla müşteri arama; geliştirici panelindeki EXPLAIN planı idx_musteri_telefon index'ini gösteriyor"))
-    bolum(8, "Sequence ile otomatik değer",
-          "<code>siparis_seq</code> (1001'den) sipariş numarasını, <code>urun_seq</code> (100'den) ürün kodunu üretir. "
-          "Arayüzden INSERT'te id verilmez; sequence DEFAULT ile atar ve yeni numara ekranda gösterilir.",
+          + resim(e["rez_index"], "Telefonla arama, sağdaki EXPLAIN çıktısında idx_musteri_telefon kullanılıyor"))
+    bolum(8, "Sequence",
+          "<code>siparis_seq</code> 1001'den başlayıp adisyon numarasını, <code>urun_seq</code> 100'den başlayıp ürün kodunu veriyor. "
+          "INSERT'te id göndermiyoruz, DEFAULT ile sequence'tan geliyor. Verilen numara ekranda çıkıyor.",
           kod(parca(T, "CREATE SEQUENCE urun_seq", "\n"), parca(T, "CREATE SEQUENCE siparis_seq", "\n"),
               "siparis_id  INTEGER  PRIMARY KEY DEFAULT nextval('siparis_seq')", q("SIPARIS_AC"), q("URUN_EKLE")))
     bolum(9, "UNION / INTERSECT / EXCEPT",
-          "Üçü de kullanılır: masa hareket geçmişi (UNION), satılmayan ürünler (EXCEPT), sadık müşteriler (INTERSECT).",
+          "Üçünü de Raporlar ekranında kullandık. EXCEPT menüde olup seçilen tarihlerde hiç satılmayan ürünleri, UNION bir masanın "
+          "o günkü rezervasyon ve adisyon hareketlerini, INTERSECT hem rezervasyonla gelmiş hem son günlerde sipariş vermiş müşterileri buluyor.",
           kod(q("SATILMAYANLAR"), q("MASA_GECMISI"), q("SADIK_MUSTERILER"))
-          + resim(e["r_except"], "Raporlar › Satılmayan Ürünler (EXCEPT)")
-          + resim(e["r_union"], "Raporlar › Masa Hareketleri (UNION)")
-          + resim(e["r_intersect"], "Raporlar › Sadık Müşteriler (INTERSECT)"))
-    bolum(10, "Aggregate fonksiyonlar ve HAVING",
-          "Garson performansı COUNT, SUM, AVG kullanır; alt sınırı arayüzden girilen HAVING koşuluyla süzülür.",
-          kod(q("GARSON_PERFORMANSI")) + resim(e["r_garson"], "Raporlar › Personel Performansı (HAVING)"))
-    bolum(11, "Parametreli 3+ fonksiyon, record ve cursor",
-          "Dört fonksiyon arayüzden parametre alır. <code>fn_adisyon</code> parametreli cursor'u OPEN/FETCH/CLOSE ile, "
-          "<code>fn_en_cok_satanlar</code> FOR ... IN cursor ile dolaşır; ikisi de RECORD kullanır, fn_adisyon "
-          "CREATE TYPE ile tanımlı <code>adisyon_satiri</code> döndürür.",
+          + resim(e["r_except"], "Satılmayan ürünler (EXCEPT)")
+          + resim(e["r_union"], "Masa hareketleri (UNION)")
+          + resim(e["r_intersect"], "Sadık müşteriler (INTERSECT)"))
+    bolum(10, "Aggregate ve HAVING",
+          "Garson performansı raporunda COUNT, SUM ve AVG var. Ekrandan girilen en az adisyon sayısı HAVING'e gidiyor, "
+          "altında kalan garsonlar listede çıkmıyor.",
+          kod(q("GARSON_PERFORMANSI")) + resim(e["r_garson"], "Garson performansı (HAVING)"))
+    bolum(11, "3 SQL fonksiyonu, record ve cursor",
+          "Ekrandan parametre alan dört fonksiyon var. <code>fn_adisyon</code> adisyonun dökümünü ve indirimli toplamı, "
+          "<code>fn_en_cok_satanlar</code> iki tarih arasında en çok satanları, <code>fn_musait_masalar</code> uygun masaları, "
+          "<code>fn_gunluk_ciro</code> o günün cirosunu veriyor. İlk ikisinde cursor ve record var. fn_adisyon'da cursor'ı OPEN, FETCH, CLOSE ile, "
+          "fn_en_cok_satanlar'da FOR döngüsüyle kullandık.",
           kod(parca(F, "CREATE TYPE adisyon_satiri AS ("), fonksiyon(F, "fn_adisyon"),
               fonksiyon(F, "fn_en_cok_satanlar"), fonksiyon(F, "fn_musait_masalar"), fonksiyon(F, "fn_gunluk_ciro"))
-          + resim(e["r_satan"], "Popüler Ürün Analizi: fn_en_cok_satanlar (cursor + record)") + resim(e["r_ciro"], "Gün Sonu Z-Raporu: fn_gunluk_ciro (ROLLUP)"))
-    bolum(12, "2 trigger, arayüzden tetikleme ve bilgilendirme mesajı",
-          "Altı trigger vardır. Mesajlar <code>RAISE NOTICE</code> ile gönderilir; uygulama psycopg notice handler ile "
-          "yakalayıp \"Trigger\" bildirimi olarak gösterir. Kural ihlalinde <code>RAISE EXCEPTION</code> işlemi geri alır.",
+          + resim(e["r_satan"], "En çok satanlar (fn_en_cok_satanlar)") + resim(e["r_ciro"], "Günlük ciro (fn_gunluk_ciro)"))
+    bolum(12, "Trigger ve bilgilendirme mesajı",
+          "Altı trigger var, ikisini buraya koyduk. İlki kalem eklenince, silinince ya da adedi değişince adisyon toplamını güncelliyor. "
+          "İkincisi rezervasyonun saatini, kapasitesini ve çakışmasını kontrol ediyor. Mesajlar <code>RAISE NOTICE</code> ile geliyor, "
+          "uygulama bunları alıp sol altta gösteriyor. Kurala uymayan işlemde <code>RAISE EXCEPTION</code> işlemi iptal ediyor, sebebi yine ekranda çıkıyor.",
           kod(fonksiyon("sql/05_triggers.sql", "trg_fn_kalem_toplam"), tetik("trg_kalem_toplam"),
               fonksiyon("sql/05_triggers.sql", "trg_fn_rezervasyon_kontrol"), tetik("trg_rezervasyon_kontrol"))
-          + resim(e["rez_trigger"], "Çakışan rezervasyonu trigger engelledi"))
+          + resim(e["rez_trigger"], "Aynı masaya yakın saatte ikinci rezervasyonu trigger engelliyor"))
     bolum(13, "En az 2 farklı rol ve yetki",
-          "Uygulamada admin, garson ve mutfak profilleri vardır. Her profil bir veritabanı rolüne karşılık gelir "
-          "(tf_admin, tf_garson, tf_mutfak); uygulama her işlemde <code>SET LOCAL ROLE</code> ile o role geçer, böylece "
-          "yetkiyi PostgreSQL de GRANT'lerle ayrıca denetler.",
+          "Üç rol var: admin, garson, mutfak. Her birinin veritabanında da rolü var (tf_admin, tf_garson, tf_mutfak). "
+          "Uygulama her işlemde <code>SET LOCAL ROLE</code> ile giriş yapan kişinin rolüne geçiyor. Yani yetkiyi sadece ekranda değil, "
+          "GRANT ile veritabanında da kontrol ediyoruz. Örneğin garson fiyat değiştirmeyi denerse PostgreSQL izin vermiyor.",
           kod(parca("sql/06_roles.sql", "-- garson\n", "-- garson menüyü değiştiremez, raporları göremez"),
               parca("sql/06_roles.sql", "GRANT SELECT ON v_mutfak_kuyrugu TO tf_mutfak;", "ON siparis_kalemi TO tf_mutfak;\nGRANT UPDATE (durum)                       ON siparis_kalemi TO tf_mutfak;"),
               parca("sql/06_roles.sql", "GRANT tf_admin, tf_garson, tf_mutfak TO tf_app;", "\n"),
               "SET LOCAL ROLE tf_garson;   -- app/db.py: her işlemin başında")
-          + resim(e["menu_garson"], "Garson menüde 'Fiyatı düzenle'ye bastı → PostgreSQL (tf_garson) yetkiyi reddetti")
-          + resim(e["yonetim"], "Yönetim › Rol yetkileri: tablo/kolon bazlı GRANT'lar ve sequence durumu"))
+          + resim(e["menu_garson"], "Garson fiyatı düzenlemeye çalışınca PostgreSQL reddediyor")
+          + resim(e["yonetim"], "Yönetim ekranında rollerin tablo yetkileri"))
 
-    tablo_resimleri = "".join(resim(yol, f"{ad} tablosu ({n} kayıt)") for ad, n, yol in tablolar)
+    # urun ile siparis_kalemi yan yana sığıyor
+    sirali = sorted(tablolar, key=lambda t: ["personel", "masa", "musteri", "kategori", "urun", "siparis_kalemi", "siparis",
+                                             "rezervasyon", "islem_log"].index(t[0]))
+    tablo_resimleri = "".join(tablo_resmi(yol, f"{ad} tablosu ({n} kayıt)") for ad, n, yol in sirali)
     uyeler = "".join("<tr><td>{}</td><td>{}</td></tr>".format(*map(html.escape, u.split(" — ")))
                      for u in GRUP["uyeler"])
 
@@ -402,20 +485,25 @@ def rapor_html(e: dict, tablolar: list) -> None:
  .kapak .uyeler table {{ border-collapse: collapse; font-size: 12.5pt; margin: 0 auto; }}
  .kapak .uyeler td {{ padding: 2pt 10pt; text-align: left; }}
  .kapak .tarih {{ color:#6b7486; font-size: 11pt; margin: 10mm 0 4mm; }}
- pre {{ background:#141a26; color:#e3e7f1; padding: 8pt 10pt; border-radius: 6px; font-size: 8.2pt; line-height:1.35; white-space: pre-wrap; page-break-inside: avoid; }}
+ pre {{ background:#141a26; color:#e3e7f1; padding: 8pt 10pt; border-radius: 6px; font-size: 7.6pt; line-height:1.3; margin: 5pt 0; white-space: pre-wrap; break-inside: avoid; }}
+ pre.uzun {{ break-inside: auto; orphans: 8; widows: 8; -webkit-box-decoration-break: clone; box-decoration-break: clone; }}
  code {{ font-family: Menlo, Consolas, monospace; }} p code, li code, td code {{ background:#eef0f4; padding: 0 3px; border-radius:3px; font-size: 9.5pt; }}
- figure {{ margin: 10pt 0; page-break-inside: avoid; }} img {{ max-width: 100%; border: 1px solid #d5d9e0; border-radius: 6px; }}
+ figure {{ margin: 7pt 0; break-inside: avoid; }}
+ .kirp {{ overflow: hidden; border: 1px solid #d5d9e0; border-radius: 6px; }} .kirp img {{ max-width: none; border: none; border-radius: 0; display: block; }}
+ .yan {{ display: flex; flex-wrap: wrap; column-gap: 4mm; align-items: flex-end; }} .yan figure {{ margin: 4pt 0; }}
+ img {{ max-width: 100%; border: 1px solid #d5d9e0; border-radius: 6px; }}
  figcaption {{ font-size: 9pt; color:#6b7486; margin-top: 3pt; }}
  .req {{ background:#fbf1d9; border-left: 4px solid #c58a12; padding: 6pt 9pt; }}
- table.mini {{ border-collapse: collapse; }} table.mini td, table.mini th {{ border:1px solid #d5d9e0; padding: 3pt 9pt; }} .n {{ text-align:right; }}
- section {{ page-break-before: always; }}
+ table.mini {{ border-collapse: collapse; font-size: 9pt; }} table.mini td, table.mini th {{ border:1px solid #d5d9e0; padding: 3pt 6pt; text-align: center; }}
+ h2, h3, .req, p.ac {{ break-after: avoid; }} p {{ break-inside: avoid; }} .req {{ break-inside: avoid; margin: 6pt 0; }}
  h3 {{ font-size: 12.5pt; margin: 14pt 0 5pt; color:#0f3b63; }}
  figure.d img {{ border: none; border-radius: 0; }}
- table.tas {{ border-collapse: collapse; width: 100%; font-size: 9.6pt; margin: 6pt 0; page-break-inside: avoid; }}
+ table.tas {{ border-collapse: collapse; width: 100%; font-size: 9pt; margin: 6pt 0; }}
+ table.tas tr {{ break-inside: avoid; }}
  table.tas th {{ background:#c9cdd6; text-align:left; }} table.tas td, table.tas th {{ border:1px solid #555; padding: 3pt 6pt; vertical-align: top; }}
  table.tas tr:nth-child(odd) td {{ background:#eef0f4; }}
  ul.gerek li {{ margin-bottom: 4pt; }}
- p.sema {{ font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.7; }}
+ p.sema {{ font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.45; }}
 </style></head><body>
 <div class="kapak">
   <img class="logo" src="ytu_logo.jpg" alt="Yıldız Teknik Üniversitesi">
@@ -428,35 +516,37 @@ def rapor_html(e: dict, tablolar: list) -> None:
   <div class="tarih">{html.escape(GRUP['donem'])} · {date.today():%d.%m.%Y}</div>
 </div>
 
-<section style="page-break-before:auto"><h2>Proje özeti</h2>
-<p>TableFlow; masaların boş/dolu/rezerve durumunu izleyen, müşteriler için rezervasyon alan, garsonların masalara sipariş
-girdiği, siparişlerin mutfak ekranına düştüğü ve günlük ciro ile en çok satan ürünlerin raporlandığı bir restoran
-uygulamasıdır. İş kurallarının büyük bölümü veritabanında (kısıtlar, trigger'lar, fonksiyonlar, roller) uygulanır;
-arayüz bu nesneleri iş akışlarının içinde çağırır (ör. "Hesabı kapat", "Gün Sonu Z-Raporu"). Trigger'ların
-gönderdiği bilgi mesajları sol altta bildirim olarak görünür. Sunumda her ekranın çalıştırdığı SQL, üst menüdeki SQL bağlantısıyla açılan
-geliştirici panelinde (ya da <code>`</code> tuşu) gösterilebilir.</p>
+<section><h2>Proje özeti</h2>
+<p>TableFlow, restoran için yaptığımız masa, sipariş ve rezervasyon takip uygulaması. Salon ekranında masaların boş, dolu
+ya da rezerve olduğu görülüyor. Garson masaya sipariş giriyor, sipariş mutfak ekranına düşüyor. Müşteri için rezervasyon
+alınabiliyor. Yönetici günlük ciroyu ve en çok satan ürünleri görebiliyor.</p>
+<p>İş kurallarının çoğunu veritabanına koyduk (kısıt, trigger, fonksiyon, rol). Trigger'ların gönderdiği mesajlar ekranın
+sol altında çıkıyor. Üst menüdeki SQL bağlantısına ya da <code>`</code> tuşuna basınca o ekranın sorguları açılıyor.</p>
 <ul>
-<li><b>Salon</b> (garson, yönetici): masa planı; masaya tıklayınca sağdan açılan adisyon çekmecesi</li>
-<li><b>Adisyon çekmecesi</b>: masa açma, menüden ürün ekleme, adet değiştirme, silme, servis, indirim, hesap kapatma</li>
-<li><b>Mutfak</b> (mutfak): bekleyen / hazırlanan / hazır kalemler</li>
-<li><b>Rezervasyonlar</b>: müşteri arama (index), uygun masa bulma (fonksiyon), rezervasyon (trigger)</li>
-<li><b>Menü</b> (yönetici yazar, garson okur), <b>Raporlar</b> ve <b>Yönetim</b> (yalnız yönetici: personel, masalar, rol yetkileri, işlem günlüğü)</li>
+<li><b>Salon</b>: masa planı. Masaya tıklayınca adisyon sağdan açılıyor. Ürün ekleme, adet değiştirme, silme, servis, indirim ve hesap kapatma burada</li>
+<li><b>Rezervasyonlar</b>: müşteri arama, uygun masa bulma, rezervasyon yapma</li>
+<li><b>Mutfak</b>: bekleyen, hazırlanan ve hazır kalemler</li>
+<li><b>Menü</b>: ürünler ve kategoriler. Sadece yönetici değiştirebiliyor, garson bakabiliyor</li>
+<li><b>Raporlar</b> ve <b>Yönetim</b>: sadece yönetici görüyor. Yönetim'de personel, masalar, rol yetkileri ve işlem günlüğü var</li>
 </ul>
-<p>Kullanılan teknolojiler: PostgreSQL 17 · Python (FastAPI, SQLAlchemy Core, psycopg 3) · Jinja2 şablonları ve özel CSS.</p>
+<p>PostgreSQL 17 ve Python (FastAPI) kullandık. Sorguları ORM kullanmadan SQL olarak yazdık.</p>
 {resim(e['giris'], 'Giriş ekranı')}
 </section>
 
 {tasarim_bolumu()}
 
-<section><h2>Tablolar</h2>{tablo_resimleri}</section>
+<section><h2>Tablolar</h2><div class="yan">{tablo_resimleri}</div></section>
 
 {''.join(bolumler)}
 
-<section><h2>Kurulum ve çalıştırma</h2>
-<pre><code>python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
-PGUSER=postgres ./scripts/setup_db.sh          # tableflow veritabanını kurar (Windows: scripts\\setup_db.bat)
-.venv/bin/uvicorn app.main:app                 # http://127.0.0.1:8000</code></pre>
-<p>Örnek hesaplar: admin / admin123 · ayse / garson123 · mutfak / mutfak123</p></section>
+<section><h2>Çalıştırma</h2>
+<pre><code>python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+PGUSER=postgres ./scripts/setup_db.sh
+./run.sh</code></pre>
+<p>Sonra http://127.0.0.1:8000 adresi açılıyor. <code>setup_db.sh</code> sadece tableflow veritabanını silip baştan kuruyor.
+PostgreSQL farklı porttaysa <code>PGPORT=5433</code> gibi verilebilir. Windows'ta <code>scripts\\setup_db.bat</code> var.</p>
+<p>Giriş için: admin / admin123, ayse / garson123, mutfak / mutfak123</p></section>
 </body></html>"""
     (DOCS / "rapor.html").write_text(sayfa, encoding="utf-8")
     pdf = DOCS / "TableFlow_Rapor.pdf"
@@ -465,4 +555,4 @@ PGUSER=postgres ./scripts/setup_db.sh          # tableflow veritabanını kurar 
 
 
 if __name__ == "__main__":
-    main()
+    sadece_metin() if "--metin" in sys.argv else main()

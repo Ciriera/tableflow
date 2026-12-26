@@ -15,20 +15,25 @@
  .kapak .uyeler table { border-collapse: collapse; font-size: 12.5pt; margin: 0 auto; }
  .kapak .uyeler td { padding: 2pt 10pt; text-align: left; }
  .kapak .tarih { color:#6b7486; font-size: 11pt; margin: 10mm 0 4mm; }
- pre { background:#141a26; color:#e3e7f1; padding: 8pt 10pt; border-radius: 6px; font-size: 8.2pt; line-height:1.35; white-space: pre-wrap; page-break-inside: avoid; }
+ pre { background:#141a26; color:#e3e7f1; padding: 8pt 10pt; border-radius: 6px; font-size: 7.6pt; line-height:1.3; margin: 5pt 0; white-space: pre-wrap; break-inside: avoid; }
+ pre.uzun { break-inside: auto; orphans: 8; widows: 8; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
  code { font-family: Menlo, Consolas, monospace; } p code, li code, td code { background:#eef0f4; padding: 0 3px; border-radius:3px; font-size: 9.5pt; }
- figure { margin: 10pt 0; page-break-inside: avoid; } img { max-width: 100%; border: 1px solid #d5d9e0; border-radius: 6px; }
+ figure { margin: 7pt 0; break-inside: avoid; }
+ .kirp { overflow: hidden; border: 1px solid #d5d9e0; border-radius: 6px; } .kirp img { max-width: none; border: none; border-radius: 0; display: block; }
+ .yan { display: flex; flex-wrap: wrap; column-gap: 4mm; align-items: flex-end; } .yan figure { margin: 4pt 0; }
+ img { max-width: 100%; border: 1px solid #d5d9e0; border-radius: 6px; }
  figcaption { font-size: 9pt; color:#6b7486; margin-top: 3pt; }
  .req { background:#fbf1d9; border-left: 4px solid #c58a12; padding: 6pt 9pt; }
- table.mini { border-collapse: collapse; } table.mini td, table.mini th { border:1px solid #d5d9e0; padding: 3pt 9pt; } .n { text-align:right; }
- section { page-break-before: always; }
+ table.mini { border-collapse: collapse; font-size: 9pt; } table.mini td, table.mini th { border:1px solid #d5d9e0; padding: 3pt 6pt; text-align: center; }
+ h2, h3, .req, p.ac { break-after: avoid; } p { break-inside: avoid; } .req { break-inside: avoid; margin: 6pt 0; }
  h3 { font-size: 12.5pt; margin: 14pt 0 5pt; color:#0f3b63; }
  figure.d img { border: none; border-radius: 0; }
- table.tas { border-collapse: collapse; width: 100%; font-size: 9.6pt; margin: 6pt 0; page-break-inside: avoid; }
+ table.tas { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 6pt 0; }
+ table.tas tr { break-inside: avoid; }
  table.tas th { background:#c9cdd6; text-align:left; } table.tas td, table.tas th { border:1px solid #555; padding: 3pt 6pt; vertical-align: top; }
  table.tas tr:nth-child(odd) td { background:#eef0f4; }
  ul.gerek li { margin-bottom: 4pt; }
- p.sema { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.7; }
+ p.sema { font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.45; }
 </style></head><body>
 <div class="kapak">
   <img class="logo" src="ytu_logo.jpg" alt="Yıldız Teknik Üniversitesi">
@@ -38,54 +43,53 @@
   <h1>TableFlow</h1>
   <div class="konu">Restoran Masa ve Sipariş Yönetim Sistemi</div>
   <div class="uyeler"><div class="alt">Grup üyeleri</div><table><tr><td>21011916</td><td>Murat AĞUŞ</td></tr><tr><td>Ç21061058</td><td>Eren CAVULDAK</td></tr><tr><td>Ç22061061</td><td>Yiğit Toros</td></tr></table></div>
-  <div class="tarih">2026–2027 Güz Dönemi · 19.12.2026</div>
+  <div class="tarih">2026–2027 Güz Dönemi · 26.12.2026</div>
 </div>
 
-<section style="page-break-before:auto"><h2>Proje özeti</h2>
-<p>TableFlow; masaların boş/dolu/rezerve durumunu izleyen, müşteriler için rezervasyon alan, garsonların masalara sipariş
-girdiği, siparişlerin mutfak ekranına düştüğü ve günlük ciro ile en çok satan ürünlerin raporlandığı bir restoran
-uygulamasıdır. İş kurallarının büyük bölümü veritabanında (kısıtlar, trigger'lar, fonksiyonlar, roller) uygulanır;
-arayüz bu nesneleri iş akışlarının içinde çağırır (ör. "Hesabı kapat", "Gün Sonu Z-Raporu"). Trigger'ların
-gönderdiği bilgi mesajları sol altta bildirim olarak görünür. Sunumda her ekranın çalıştırdığı SQL, üst menüdeki SQL bağlantısıyla açılan
-geliştirici panelinde (ya da <code>`</code> tuşu) gösterilebilir.</p>
+<section><h2>Proje özeti</h2>
+<p>TableFlow, restoran için yaptığımız masa, sipariş ve rezervasyon takip uygulaması. Salon ekranında masaların boş, dolu
+ya da rezerve olduğu görülüyor. Garson masaya sipariş giriyor, sipariş mutfak ekranına düşüyor. Müşteri için rezervasyon
+alınabiliyor. Yönetici günlük ciroyu ve en çok satan ürünleri görebiliyor.</p>
+<p>İş kurallarının çoğunu veritabanına koyduk (kısıt, trigger, fonksiyon, rol). Trigger'ların gönderdiği mesajlar ekranın
+sol altında çıkıyor. Üst menüdeki SQL bağlantısına ya da <code>`</code> tuşuna basınca o ekranın sorguları açılıyor.</p>
 <ul>
-<li><b>Salon</b> (garson, yönetici): masa planı; masaya tıklayınca sağdan açılan adisyon çekmecesi</li>
-<li><b>Adisyon çekmecesi</b>: masa açma, menüden ürün ekleme, adet değiştirme, silme, servis, indirim, hesap kapatma</li>
-<li><b>Mutfak</b> (mutfak): bekleyen / hazırlanan / hazır kalemler</li>
-<li><b>Rezervasyonlar</b>: müşteri arama (index), uygun masa bulma (fonksiyon), rezervasyon (trigger)</li>
-<li><b>Menü</b> (yönetici yazar, garson okur), <b>Raporlar</b> ve <b>Yönetim</b> (yalnız yönetici: personel, masalar, rol yetkileri, işlem günlüğü)</li>
+<li><b>Salon</b>: masa planı. Masaya tıklayınca adisyon sağdan açılıyor. Ürün ekleme, adet değiştirme, silme, servis, indirim ve hesap kapatma burada</li>
+<li><b>Rezervasyonlar</b>: müşteri arama, uygun masa bulma, rezervasyon yapma</li>
+<li><b>Mutfak</b>: bekleyen, hazırlanan ve hazır kalemler</li>
+<li><b>Menü</b>: ürünler ve kategoriler. Sadece yönetici değiştirebiliyor, garson bakabiliyor</li>
+<li><b>Raporlar</b> ve <b>Yönetim</b>: sadece yönetici görüyor. Yönetim'de personel, masalar, rol yetkileri ve işlem günlüğü var</li>
 </ul>
-<p>Kullanılan teknolojiler: PostgreSQL 17 · Python (FastAPI, SQLAlchemy Core, psycopg 3) · Jinja2 şablonları ve özel CSS.</p>
-<figure><img src="ekran/01_giris.png" alt="Giriş ekranı"><figcaption>Giriş ekranı</figcaption></figure>
+<p>PostgreSQL 17 ve Python (FastAPI) kullandık. Sorguları ORM kullanmadan SQL olarak yazdık.</p>
+<figure style="width:163.3mm"><div class="kirp" style="height:76.0mm"><img src="ekran/01_giris.png" alt="Giriş ekranı" style="width:163.3mm"></div><figcaption>Giriş ekranı</figcaption></figure>
 </section>
 
 
 <section><h2>Veritabanı tasarımı</h2>
 <h3>Gereksinimler</h3>
-<ul class="gerek"><li>Restoranın masaları numara, kapasite (2–12 kişi) ve bölge (salon, bahçe, teras) ile tutulur; her masanın anlık durumu <i>boş</i>, <i>dolu</i> ya da <i>rezerve</i> olarak izlenir.</li><li>Menü kategorilere ayrılır. Her ürün tek bir kategoridedir; fiyatı ve hazırlama süresi vardır. İçinde ürün olan kategori silinemez.</li><li>Garson bir masaya adisyon (sipariş) açar. Bir masada aynı anda yalnızca bir açık adisyon olabilir. Adisyon isteğe bağlı olarak kayıtlı bir müşteriye bağlanabilir.</li><li>Adisyona menüden kalemler eklenir. Kalem, eklendiği andaki fiyatı saklar ve mutfakta <i>bekliyor → hazırlanıyor → hazır → servis</i> durumlarından geçer. Aynı ürün farklı notla iki kez eklenebilir.</li><li>Hesap kapatılırken ödeme türü (nakit / kart) ve %0–50 arası indirim girilir; adisyon toplamı kalemlerden hesaplanır.</li><li>Müşteri telefon numarasıyla tanınır (tekil). Rezervasyon belirli bir masa, gün ve saat için yapılır; aynı masaya 2 saat içinde ikinci rezervasyon alınmaz.</li><li>Personel yönetici, garson ya da mutfak rolündedir; her rol farklı ekranlara ve tablolara erişir.</li><li>Önemli işlemler bir işlem günlüğüne yazılır. Günlük ciro ve en çok satan ürünler raporlanır.</li></ul>
+<ul class="gerek"><li>Her masanın numarası, kapasitesi (2-12 kişi) ve bölgesi (salon, bahçe, teras) var. Masa o anda <i>boş</i>, <i>dolu</i> ya da <i>rezerve</i> olabiliyor.</li><li>Menü kategorilere ayrılıyor. Her ürün tek bir kategoride, fiyatı ve hazırlama süresi var. İçinde ürün olan kategori silinemiyor.</li><li>Garson masaya adisyon (sipariş) açıyor. Bir masada aynı anda tek açık adisyon olabilir. İstenirse adisyon kayıtlı bir müşteriye bağlanabiliyor.</li><li>Adisyona menüden kalem ekleniyor. Kalem eklendiği andaki fiyatı saklıyor, mutfakta da sırayla <i>bekliyor, hazırlanıyor, hazır, servis</i> durumlarından geçiyor. Aynı ürün farklı notla iki kez eklenebilir.</li><li>Hesap kapatılırken ödeme türü (nakit / kart) ve istenirse %50'ye kadar indirim giriliyor. Toplam kalemlerden hesaplanıyor.</li><li>Müşterileri telefon numarasından ayırt ediyoruz, aynı numara iki kez kaydedilemiyor. Rezervasyon belli bir masa, gün ve saat için yapılıyor. Aynı masaya 2 saatten yakın ikinci rezervasyon alınmıyor.</li><li>Personel yönetici, garson ya da mutfak rolünde. Her rol farklı ekranları ve tabloları görüyor.</li><li>Önemli işlemler işlem günlüğüne yazılıyor. Günlük ciro ve en çok satan ürünler raporlanıyor.</li></ul>
 <h3>Varlıklar ve bağıntılar</h3>
 <p><b>Varlıklar:</b> KATEGORI, URUN, MASA, MUSTERI, PERSONEL, SIPARIS, SIPARIS_KALEMI, REZERVASYON, ISLEM_LOG</p>
-<table class='tas'><tr><th>Bağıntı</th><th>Varlıklar</th><th>Kardinalite</th><th>Katılım</th><th>Açıklama</th></tr><tr><td>AIT</td><td>URUN – KATEGORI</td><td>N : 1</td><td>URUN tam</td><td>Her ürün tek bir kategoridedir, kategorisiz ürün olmaz.</td></tr><tr><td>SECILEN</td><td>SIPARIS_KALEMI – URUN</td><td>N : 1</td><td>KALEM tam</td><td>Her kalem menüden bir ürünü gösterir.</td></tr><tr><td>ICERIR</td><td>SIPARIS – SIPARIS_KALEMI</td><td>1 : N</td><td>KALEM tam</td><td>Kalem adisyonsuz var olamaz; adisyon silinince kalemleri de silinir.</td></tr><tr><td>MASADA</td><td>SIPARIS – MASA</td><td>N : 1</td><td>SIPARIS tam</td><td>Her adisyon bir masada açılır; bir masada zaman içinde çok adisyon olur.</td></tr><tr><td>ALIR</td><td>SIPARIS – PERSONEL</td><td>N : 1</td><td>SIPARIS tam</td><td>Adisyonu bir personel (garson) açar.</td></tr><tr><td>ADINA</td><td>SIPARIS – MUSTERI</td><td>N : 1</td><td>kısmi</td><td>Adisyon müşteriye bağlanmak zorunda değildir.</td></tr><tr><td>AYRILIR</td><td>REZERVASYON – MASA</td><td>N : 1</td><td>REZERVASYON tam</td><td>Her rezervasyon tek bir masa içindir.</td></tr><tr><td>YAPAR</td><td>REZERVASYON – MUSTERI</td><td>N : 1</td><td>REZERVASYON tam</td><td>Rezervasyonu kayıtlı bir müşteri yapar.</td></tr></table>
+<table class='tas'><tr><th>Bağıntı</th><th>Varlıklar</th><th>Kardinalite</th><th>Katılım</th><th>Açıklama</th></tr><tr><td>AIT</td><td>URUN – KATEGORI</td><td>N : 1</td><td>URUN tam</td><td>Her ürün tek bir kategoride, kategorisiz ürün yok.</td></tr><tr><td>SECILEN</td><td>SIPARIS_KALEMI – URUN</td><td>N : 1</td><td>KALEM tam</td><td>Her kalem menüdeki bir ürün.</td></tr><tr><td>ICERIR</td><td>SIPARIS – SIPARIS_KALEMI</td><td>1 : N</td><td>KALEM tam</td><td>Adisyonsuz kalem olmaz, adisyon silinirse kalemleri de siliniyor.</td></tr><tr><td>MASADA</td><td>SIPARIS – MASA</td><td>N : 1</td><td>SIPARIS tam</td><td>Her adisyon bir masada açılıyor, bir masanın zamanla çok adisyonu oluyor.</td></tr><tr><td>ALIR</td><td>SIPARIS – PERSONEL</td><td>N : 1</td><td>SIPARIS tam</td><td>Adisyonu bir personel (garson) açıyor.</td></tr><tr><td>ADINA</td><td>SIPARIS – MUSTERI</td><td>N : 1</td><td>kısmi</td><td>Adisyonu müşteriye bağlamak zorunlu değil.</td></tr><tr><td>AYRILIR</td><td>REZERVASYON – MASA</td><td>N : 1</td><td>REZERVASYON tam</td><td>Her rezervasyon tek bir masa için.</td></tr><tr><td>YAPAR</td><td>REZERVASYON – MUSTERI</td><td>N : 1</td><td>REZERVASYON tam</td><td>Rezervasyon kayıtlı bir müşteri adına yapılıyor.</td></tr></table>
 </section>
 
 <section><h2>ER diyagramı</h2>
-<p>Ders kitabı (Silberschatz) notasyonu: varlık kümesi dikdörtgen, ilişki kümesi baklava; ok “en fazla bir”,
-çift çizgi tam katılım, altı çizili nitelik birincil anahtar, <i>( )</i> türetilmiş nitelik. Çizgilerin üzerindeki
-<i>min..maks</i> değerleri her varlığın ilişkiye kaç kez katıldığını gösterir. ER diyagramında yabancı anahtar
-yazılmaz; ilişkiler tablolara dönüştürülürken eklenir.</p>
-<figure class="d"><img src="diyagram/er_kitap.svg" alt="Şekil 1 – TableFlow ER diyagramı"><figcaption>Şekil 1 – TableFlow ER diyagramı</figcaption></figure>
+<p class="ac">Diyagramı derste kullandığımız kitap (Silberschatz) notasyonuyla çizdik. Dikdörtgenler varlık, baklavalar ilişki.
+Ok "en fazla bir", çift çizgi tam katılım demek. Altı çizili nitelik birincil anahtar, yanında <i>( )</i> olanlar türetilmiş.
+Çizgilerin üstündeki <i>min..maks</i> değerleri bir varlığın o ilişkiye en az ve en çok kaç kez girdiğini gösteriyor.
+Yabancı anahtarlar burada yok, tablolara çevirirken ekledik.</p>
+<figure class="d"><img src="diyagram/er_kitap.svg" alt="Şekil 1: ER diyagramı" style="width:92%"><figcaption>Şekil 1: ER diyagramı</figcaption></figure>
 </section>
 
 <section><h2>EER: personel uzmanlaşması</h2>
-<p>Personel üç alt sınıfa ayrılır. Uzmanlaşma <b>disjoint</b> (bir personel tek bir roldedir) ve <b>total</b>
-(rolü olmayan personel yoktur); hangi alt sınıfa ait olduğunu <code>rol</code> niteliği belirler. Alt sınıfların
-kendine özgü niteliği olmadığı için ayrı tablo açılmadı; fark, uygulamadaki ekranlar ve veritabanındaki rol
-yetkileriyle (tf_admin, tf_garson, tf_mutfak) sağlanır.</p>
-<figure class="d"><img src="diyagram/eer_personel.svg" alt="Şekil 2 – PERSONEL uzmanlaşması"><figcaption>Şekil 2 – PERSONEL uzmanlaşması</figcaption></figure>
+<p class="ac">Personeli üç alt sınıfa ayırdık: yönetici, garson, mutfak. Bir personelin tek rolü olduğu için <b>disjoint</b>,
+rolü olmayan personel olmadığı için <b>total</b>. Hangi alt sınıfta olduğu <code>rol</code> sütunundan belli oluyor.
+Alt sınıfların kendine ait niteliği olmadığı için ayrı tablo açmadık. Aralarındaki fark gördükleri ekranlar ve
+veritabanındaki yetkileri (tf_admin, tf_garson, tf_mutfak).</p>
+<figure class="d"><img src="diyagram/eer_personel.svg" alt="Şekil 2: PERSONEL uzmanlaşması" style="width:70%"><figcaption>Şekil 2: PERSONEL uzmanlaşması</figcaption></figure>
 </section>
 
 <section><h2>ER’den tablolara dönüşüm</h2>
-<table class='tas'><tr><th>ER öğesi</th><th>Kural</th><th>TableFlow karşılığı</th></tr><tr><td>Güçlü varlık</td><td>Aynı niteliklerle bir tablo</td><td>KATEGORI, URUN, MASA, PERSONEL, MUSTERI, SIPARIS, SIPARIS_KALEMI, REZERVASYON, ISLEM_LOG</td></tr><tr><td>N:1 / 1:N ilişki</td><td>“Çok” tarafına FK</td><td>AIT → urun.kategori_id · SECILEN → siparis_kalemi.urun_id · ICERIR → siparis_kalemi.siparis_id · MASADA → siparis.masa_id · ALIR → siparis.personel_id · ADINA → siparis.musteri_id · AYRILIR → rezervasyon.masa_id · YAPAR → rezervasyon.musteri_id</td></tr><tr><td>Tam katılım</td><td>FK <code>NOT NULL</code></td><td>urun.kategori_id, siparis.masa_id, siparis.personel_id, siparis_kalemi.siparis_id, rezervasyon.masa_id …</td></tr><tr><td>Kısmi katılım</td><td>FK NULL olabilir</td><td>siparis.musteri_id (<code>ON DELETE SET NULL</code>)</td></tr><tr><td>Varoluş bağımlılığı</td><td><code>ON DELETE CASCADE</code></td><td>siparis_kalemi → siparis</td></tr><tr><td>Silinmemesi gereken bağ</td><td><code>ON DELETE RESTRICT</code></td><td>urun → kategori, siparis → masa / personel, siparis_kalemi → urun</td></tr><tr><td>Türetilmiş nitelik</td><td>Normalde yazılmaz, sorguda hesaplanır</td><td>toplam_tutar ( ) trigger ile güncel tutulur (trg_kalem_toplam); odenen_tutar ( ) <code>GENERATED ALWAYS AS … STORED</code>. Ekranlarda sık okunduğu için saklandı.</td></tr><tr><td>SIPARIS – URUN (M:N)</td><td>Ayrı tablo</td><td>SIPARIS_KALEMI(adet, birim_fiyat, durum …). Aynı ürün aynı adisyonda iki kez olabildiği için PK (siparis_id, urun_id) yerine kalem_id seçildi.</td></tr><tr><td>MUSTERI – MASA (M:N)</td><td>Ayrı tablo</td><td>REZERVASYON(zaman, kisi_sayisi, durum …); aynı müşteri aynı masayı farklı günlerde ayırabilir.</td></tr><tr><td>Uzmanlaşma (disjoint, total)</td><td>Alt sınıfların kendi niteliği yoksa tek tablo + tip niteliği</td><td>personel.rol <code>CHECK (rol IN ('admin','garson','mutfak'))</code>; alt sınıf farkı veritabanı rolleriyle (GRANT)</td></tr><tr><td>Sayı / alan kısıtları</td><td><code>CHECK</code></td><td>kapasite 2–12, fiyat &gt; 0, adet 1–20, indirim 0–50, telefon <code>^05[0-9]{9}$</code></td></tr></table>
+<table class='tas'><tr><th>ER öğesi</th><th>Kural</th><th>TableFlow karşılığı</th></tr><tr><td>Güçlü varlık</td><td>Aynı niteliklerle bir tablo</td><td>KATEGORI, URUN, MASA, PERSONEL, MUSTERI, SIPARIS, SIPARIS_KALEMI, REZERVASYON, ISLEM_LOG</td></tr><tr><td>N:1 / 1:N ilişki</td><td>“Çok” tarafına FK</td><td>AIT → urun.kategori_id · SECILEN → siparis_kalemi.urun_id · ICERIR → siparis_kalemi.siparis_id · MASADA → siparis.masa_id · ALIR → siparis.personel_id · ADINA → siparis.musteri_id · AYRILIR → rezervasyon.masa_id · YAPAR → rezervasyon.musteri_id</td></tr><tr><td>Tam katılım</td><td>FK <code>NOT NULL</code></td><td>urun.kategori_id, siparis.masa_id, siparis.personel_id, siparis_kalemi.siparis_id, rezervasyon.masa_id …</td></tr><tr><td>Kısmi katılım</td><td>FK NULL olabilir</td><td>siparis.musteri_id (<code>ON DELETE SET NULL</code>)</td></tr><tr><td>Varoluş bağımlılığı</td><td><code>ON DELETE CASCADE</code></td><td>siparis_kalemi → siparis</td></tr><tr><td>Silinmemesi gereken bağ</td><td><code>ON DELETE RESTRICT</code></td><td>urun → kategori, siparis → masa / personel, siparis_kalemi → urun</td></tr><tr><td>Türetilmiş nitelik</td><td>Normalde tabloya yazılmaz</td><td>toplam_tutar'ı trigger güncelliyor (trg_kalem_toplam), odenen_tutar <code>GENERATED ALWAYS AS … STORED</code>. Ekranlarda çok okunduğu için ikisini de tabloda tuttuk.</td></tr><tr><td>SIPARIS – URUN (M:N)</td><td>Ayrı tablo</td><td>SIPARIS_KALEMI(adet, birim_fiyat, durum …). Aynı ürün bir adisyonda iki kez olabildiği için PK olarak (siparis_id, urun_id) yerine kalem_id kullandık.</td></tr><tr><td>MUSTERI – MASA (M:N)</td><td>Ayrı tablo</td><td>REZERVASYON(zaman, kisi_sayisi, durum …). Aynı müşteri aynı masayı farklı günlerde ayırabilir.</td></tr><tr><td>Uzmanlaşma (disjoint, total)</td><td>Alt sınıfların kendi niteliği yoksa tek tablo + tip niteliği</td><td>personel.rol <code>CHECK (rol IN ('admin','garson','mutfak'))</code>, roller arasındaki fark GRANT ile veriliyor</td></tr><tr><td>Sayı / alan kısıtları</td><td><code>CHECK</code></td><td>kapasite 2–12, fiyat &gt; 0, adet 1–20, indirim 0–50, telefon <code>^05[0-9]{9}$</code></td></tr></table>
 <h3>İlişkisel şema</h3>
 <p class="sema">KATEGORI(<u>kategori_id</u>, ad, sira)<br>
 URUN(<u>urun_id</u>, kategori_id, ad, fiyat, hazirlama_dk, aktif)<br>
@@ -98,14 +102,14 @@ REZERVASYON(<u>rezervasyon_id</u>, masa_id, musteri_id, zaman, kisi_sayisi, duru
 ISLEM_LOG(<u>log_id</u>, zaman, tablo, olay, kullanici, mesaj)</p>
 </section>
 
-<section><figure class="d"><img src="diyagram/sema.svg" alt="Şekil 3 – İlişkisel şema; oklar yabancı anahtarlardan başvurdukları birincil anahtara gider"><figcaption>Şekil 3 – İlişkisel şema; oklar yabancı anahtarlardan başvurdukları birincil anahtara gider</figcaption></figure></section>
-<section><figure class="d"><img src="er_diagram.svg" alt="Şekil 4 – İlişkisel şema diyagramı, crow’s foot (karga ayağı) gösterimi: sütun tipleri, PK / FK / UNIQUE"><figcaption>Şekil 4 – İlişkisel şema diyagramı, crow’s foot (karga ayağı) gösterimi: sütun tipleri, PK / FK / UNIQUE</figcaption></figure>
+<section><figure class="d"><img src="diyagram/sema.svg" alt="Şekil 3: İlişkisel şema. Oklar yabancı anahtardan birincil anahtara gidiyor" style="width:78%"><figcaption>Şekil 3: İlişkisel şema. Oklar yabancı anahtardan birincil anahtara gidiyor</figcaption></figure></section>
+<section><figure class="d"><img src="er_diagram.svg" alt="Şekil 4: Aynı şemanın crow&#x27;s foot gösterimi, sütun tipleri ve anahtarlarla" style="width:80%"><figcaption>Şekil 4: Aynı şemanın crow&#x27;s foot gösterimi, sütun tipleri ve anahtarlarla</figcaption></figure>
 </section>
 
 
-<section><h2>Tablolar</h2><figure><img src="ekran/tablo_personel.png" alt="personel tablosu (12 kayıt)"><figcaption>personel tablosu (12 kayıt)</figcaption></figure><figure><img src="ekran/tablo_masa.png" alt="masa tablosu (16 kayıt)"><figcaption>masa tablosu (16 kayıt)</figcaption></figure><figure><img src="ekran/tablo_musteri.png" alt="musteri tablosu (1220 kayıt)"><figcaption>musteri tablosu (1220 kayıt)</figcaption></figure><figure><img src="ekran/tablo_kategori.png" alt="kategori tablosu (10 kayıt)"><figcaption>kategori tablosu (10 kayıt)</figcaption></figure><figure><img src="ekran/tablo_urun.png" alt="urun tablosu (40 kayıt)"><figcaption>urun tablosu (40 kayıt)</figcaption></figure><figure><img src="ekran/tablo_siparis.png" alt="siparis tablosu (249 kayıt)"><figcaption>siparis tablosu (249 kayıt)</figcaption></figure><figure><img src="ekran/tablo_siparis_kalemi.png" alt="siparis_kalemi tablosu (1240 kayıt)"><figcaption>siparis_kalemi tablosu (1240 kayıt)</figcaption></figure><figure><img src="ekran/tablo_rezervasyon.png" alt="rezervasyon tablosu (32 kayıt)"><figcaption>rezervasyon tablosu (32 kayıt)</figcaption></figure><figure><img src="ekran/tablo_islem_log.png" alt="islem_log tablosu (16 kayıt)"><figcaption>islem_log tablosu (16 kayıt)</figcaption></figure></section>
+<section><h2>Tablolar</h2><div class="yan"><figure style="width:109.7mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_personel.png" alt="personel tablosu (12 kayıt)" style="width:223.2mm"></div><figcaption>personel tablosu (12 kayıt)</figcaption></figure><figure style="width:55.8mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_masa.png" alt="masa tablosu (16 kayıt)" style="width:223.2mm"></div><figcaption>masa tablosu (16 kayıt)</figcaption></figure><figure style="width:60.5mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_musteri.png" alt="musteri tablosu (1220 kayıt)" style="width:223.2mm"></div><figcaption>musteri tablosu (1220 kayıt)</figcaption></figure><figure style="width:58.9mm"><div class="kirp" style="height:44.2mm"><img src="ekran/tablo_kategori.png" alt="kategori tablosu (10 kayıt)" style="width:223.2mm"></div><figcaption>kategori tablosu (10 kayıt)</figcaption></figure><figure style="width:72.4mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_urun.png" alt="urun tablosu (40 kayıt)" style="width:223.2mm"></div><figcaption>urun tablosu (40 kayıt)</figcaption></figure><figure style="width:97.5mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_siparis_kalemi.png" alt="siparis_kalemi tablosu (1240 kayıt)" style="width:223.2mm"></div><figcaption>siparis_kalemi tablosu (1240 kayıt)</figcaption></figure><figure style="width:177.6mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_siparis.png" alt="siparis tablosu (249 kayıt)" style="width:223.2mm"></div><figcaption>siparis tablosu (249 kayıt)</figcaption></figure><figure style="width:115.5mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_rezervasyon.png" alt="rezervasyon tablosu (32 kayıt)" style="width:223.2mm"></div><figcaption>rezervasyon tablosu (32 kayıt)</figcaption></figure><figure style="width:118.4mm"><div class="kirp" style="height:50.7mm"><img src="ekran/tablo_islem_log.png" alt="islem_log tablosu (16 kayıt)" style="width:223.2mm"></div><figcaption>islem_log tablosu (16 kayıt)</figcaption></figure></div></section>
 
-<section><h2><span class="no">1</span>En az 4 tablo, her tabloda en az 10 kayıt</h2><p class="req">Veritabanında 9 tablo vardır; tümünde 10'dan fazla kayıt bulunur (sql/07_seed.sql).</p><table class='mini'><tr><th>Tablo</th><th>Kayıt</th></tr><tr><td><code>personel</code></td><td class='n'>12</td></tr><tr><td><code>masa</code></td><td class='n'>16</td></tr><tr><td><code>musteri</code></td><td class='n'>1220</td></tr><tr><td><code>kategori</code></td><td class='n'>10</td></tr><tr><td><code>urun</code></td><td class='n'>40</td></tr><tr><td><code>siparis</code></td><td class='n'>249</td></tr><tr><td><code>siparis_kalemi</code></td><td class='n'>1240</td></tr><tr><td><code>rezervasyon</code></td><td class='n'>32</td></tr><tr><td><code>islem_log</code></td><td class='n'>16</td></tr></table></section><section><h2><span class="no">2</span>Primary key ve foreign key kısıtları</h2><p class="req">Her tablonun PRIMARY KEY'i vardır; 8 FOREIGN KEY ilişkisi ER diyagramındaki ilişkilere karşılık gelir.</p><pre><code>CREATE TABLE siparis (
+<section><h2><span class="no">1</span>En az 4 tablo, her tabloda en az 10 kayıt</h2><p class="req">9 tablo var. En az kaydı olan kategori, onda da 10 kayıt var. Örnek veriler sql/07_seed.sql dosyasında.</p><table class='mini'><tr><th>personel</th><th>masa</th><th>musteri</th><th>kategori</th><th>urun</th><th>siparis_kalemi</th><th>siparis</th><th>rezervasyon</th><th>islem_log</th></tr><tr><td>12</td><td>16</td><td>1220</td><td>10</td><td>40</td><td>1240</td><td>249</td><td>32</td><td>16</td></tr></table></section><section><h2><span class="no">2</span>Primary key ve foreign key</h2><p class="req">Her tablonun primary key'i var. Toplam 8 foreign key var, hepsi ER diyagramındaki bir ilişkiye denk geliyor. Örnek olarak siparis ve siparis_kalemi tabloları aşağıda.</p><pre class=uzun><code>CREATE TABLE siparis (
     siparis_id     INTEGER        PRIMARY KEY DEFAULT nextval(&#x27;siparis_seq&#x27;),
     masa_id        INTEGER        NOT NULL,
     personel_id    INTEGER        NOT NULL,
@@ -144,7 +148,7 @@ ISLEM_LOG(<u>log_id</u>, zaman, tablo, olay, kullanici, mesaj)</p>
     CONSTRAINT chk_kalem_adet   CHECK (adet BETWEEN 1 AND 20),                            -- sayı kısıtı
     CONSTRAINT chk_kalem_fiyat  CHECK (birim_fiyat &gt; 0),
     CONSTRAINT chk_kalem_durum  CHECK (durum IN (&#x27;bekliyor&#x27;, &#x27;hazirlaniyor&#x27;, &#x27;hazir&#x27;, &#x27;servis&#x27;))
-);</code></pre></section><section><h2><span class="no">3</span>Silme kısıtı ve sayı kısıtı</h2><p class="req">Silme kısıtı: <code>ON DELETE RESTRICT</code> (ürünü olan kategori, siparişte geçen ürün, siparişi olan personel silinemez). Sayı kısıtları: <code>CHECK</code> ile kapasite 2–12, fiyat &gt; 0, adet 1–20, indirim 0–50. Arayüzde Menü › Kategoriler › sil ve Sipariş › Adet ile tetiklenir.</p><pre><code>CREATE TABLE urun (
+);</code></pre></section><section><h2><span class="no">3</span>Silme kısıtı ve sayı kısıtı</h2><p class="req">Silme kısıtı için <code>ON DELETE RESTRICT</code> kullandık. İçinde ürün olan kategori, siparişte geçen ürün ve siparişi olan personel ya da masa silinemiyor. Sayı kısıtları <code>CHECK</code> ile: kapasite 2-12, fiyat 0'dan büyük, adet 1-20, indirim 0-50. Menüden dolu bir kategoriyi silmeye çalışınca ya da adisyona 25 adet girince hata mesajı çıkıyor.</p><pre><code>CREATE TABLE urun (
     urun_id       INTEGER       PRIMARY KEY DEFAULT nextval(&#x27;urun_seq&#x27;),
     kategori_id   INTEGER       NOT NULL,
     ad            VARCHAR(60)   NOT NULL UNIQUE,
@@ -165,7 +169,7 @@ ISLEM_LOG(<u>log_id</u>, zaman, tablo, olay, kullanici, mesaj)</p>
     CONSTRAINT chk_masa_kapasite CHECK (kapasite BETWEEN 2 AND 12),          -- sayı kısıtı
     CONSTRAINT chk_masa_bolge    CHECK (bolge IN (&#x27;salon&#x27;, &#x27;bahce&#x27;, &#x27;teras&#x27;)),
     CONSTRAINT chk_masa_durum    CHECK (durum IN (&#x27;bos&#x27;, &#x27;dolu&#x27;, &#x27;rezerve&#x27;))
-);</code></pre><figure><img src="ekran/07_menu_restrict.png" alt="Menü: ürünü olan &#x27;Tatlılar&#x27; kategorisini silme denemesi → ON DELETE RESTRICT mesajı"><figcaption>Menü: ürünü olan &#x27;Tatlılar&#x27; kategorisini silme denemesi → ON DELETE RESTRICT mesajı</figcaption></figure></section><section><h2><span class="no">4</span>Arayüzden insert, update, delete</h2><p class="req">Sipariş ekranında kalem ekleme (INSERT), adet değiştirme (UPDATE), kalem silme (DELETE); ayrıca menü, rezervasyon ve personel ekranlarında ekleme/güncelleme/silme vardır (app/queries.py).</p><pre><code>INSERT INTO siparis_kalemi (siparis_id, urun_id, adet, aciklama)
+);</code></pre><figure style="width:99.5mm"><div class="kirp" style="height:76.0mm"><img src="ekran/07_menu_restrict.png" alt="İçinde ürün olan Tatlılar kategorisi silinemiyor" style="width:99.5mm"></div><figcaption>İçinde ürün olan Tatlılar kategorisi silinemiyor</figcaption></figure></section><section><h2><span class="no">4</span>Arayüzden insert, update, delete</h2><p class="req">Adisyonda kalem ekleme INSERT, adet değiştirme UPDATE, kalem silme DELETE yapıyor. Menü ve Yönetim ekranlarında da ekleme, güncelleme ve silme var. Uygulamadaki bütün sorgular app/queries.py dosyasında.</p><pre><code>INSERT INTO siparis_kalemi (siparis_id, urun_id, adet, aciklama)
 VALUES (:siparis_id, :urun_id, :adet, NULLIF(:aciklama, &#x27;&#x27;))</code></pre><pre><code>UPDATE siparis_kalemi
 SET adet = :adet
 WHERE kalem_id = :kalem_id AND siparis_id = :siparis_id</code></pre><pre><code>DELETE FROM siparis_kalemi
@@ -173,14 +177,14 @@ WHERE kalem_id = :kalem_id AND siparis_id = :siparis_id</code></pre><pre><code>U
 SET fiyat = :fiyat, hazirlama_dk = :hazirlama_dk, aktif = :aktif
 WHERE urun_id = :urun_id</code></pre><pre><code>INSERT INTO rezervasyon (masa_id, musteri_id, zaman, kisi_sayisi, aciklama)
 VALUES (:masa_id, :musteri_id, :zaman, :kisi, NULLIF(:aciklama, &#x27;&#x27;))
-RETURNING rezervasyon_id</code></pre><figure><img src="ekran/03_siparis_trigger.png" alt="Adisyon çekmecesi: ürün eklenince trigger mesajı sol altta bildirim olarak görünür"><figcaption>Adisyon çekmecesi: ürün eklenince trigger mesajı sol altta bildirim olarak görünür</figcaption></figure></section><section><h2><span class="no">5</span>Girilen değere göre sonuç listeleyen sorgu</h2><p class="req">Rezervasyon ekranında telefon ya da isim girilir, eşleşen müşteriler listelenir; seçilen müşterinin rezervasyonları view'dan gelir. Kişi sayısı / saat / bölge girilerek uygun masalar listelenir.</p><pre><code>SELECT musteri_id, ad_soyad, telefon, kayit_tarihi
+RETURNING rezervasyon_id</code></pre><figure style="width:109.4mm"><div class="kirp" style="height:76.0mm"><img src="ekran/03_siparis_trigger.png" alt="Adisyona çay ekleyince trigger mesajı sol altta çıkıyor" style="width:109.4mm"></div><figcaption>Adisyona çay ekleyince trigger mesajı sol altta çıkıyor</figcaption></figure></section><section><h2><span class="no">5</span>Girilen değere göre listeleme</h2><p class="req">Rezervasyonlar ekranında telefon ya da isim yazınca eşleşen müşteriler listeleniyor. Müşteri seçilince rezervasyonları geliyor. Kişi sayısı, saat ve bölge girince de uygun masalar listeleniyor.</p><pre><code>SELECT musteri_id, ad_soyad, telefon, kayit_tarihi
 FROM musteri
 WHERE telefon LIKE :desen
 ORDER BY telefon
 LIMIT 25</code></pre><pre><code>SELECT *
 FROM v_rezervasyon_detay
 WHERE musteri_id = :musteri_id
-ORDER BY zaman DESC</code></pre></section><section><h2><span class="no">6</span>Arayüzden çağrılan view</h2><p class="req">Üç view vardır: masa planı (<code>v_masa_durumu</code>), mutfak ekranı (<code>v_mutfak_kuyrugu</code>), rezervasyon listesi (<code>v_rezervasyon_detay</code>).</p><pre><code>CREATE VIEW v_mutfak_kuyrugu AS
+ORDER BY zaman DESC</code></pre></section><section><h2><span class="no">6</span>View</h2><p class="req">Üç view var: masa planı için <code>v_masa_durumu</code>, mutfak ekranı için <code>v_mutfak_kuyrugu</code>, rezervasyon listesi için <code>v_rezervasyon_detay</code>. Örnek olarak mutfak view'ını koyduk.</p><pre class=uzun><code>CREATE VIEW v_mutfak_kuyrugu AS
 SELECT k.kalem_id,
        k.siparis_id,
        m.masa_no,
@@ -203,15 +207,15 @@ JOIN personel p ON p.personel_id = s.personel_id
 WHERE s.durum = &#x27;acik&#x27;
   AND k.durum IN (&#x27;bekliyor&#x27;, &#x27;hazirlaniyor&#x27;, &#x27;hazir&#x27;);</code></pre><pre><code>SELECT *
 FROM v_mutfak_kuyrugu
-ORDER BY eklenme</code></pre><figure><img src="ekran/02_masalar.png" alt="Salon ekranı: masa planı (v_masa_durumu)"><figcaption>Salon ekranı: masa planı (v_masa_durumu)</figcaption></figure><figure><img src="ekran/04_mutfak.png" alt="Mutfak ekranı (v_mutfak_kuyrugu)"><figcaption>Mutfak ekranı (v_mutfak_kuyrugu)</figcaption></figure></section><section><h2><span class="no">7</span>Index ve index üzerinden arama</h2><p class="req">Müşteri araması <code>idx_musteri_telefon</code> (telefon text_pattern_ops) ve <code>idx_musteri_ad</code> (lower(ad_soyad) ifade index'i) üzerinden çalışır. musteri tablosunda 1.220 kayıt vardır; arayüz aramanın EXPLAIN planını gösterir ve kullanılan index'in adını yazar.</p><pre><code>CREATE INDEX idx_musteri_telefon ON musteri (telefon text_pattern_ops);</code></pre><pre><code>CREATE INDEX idx_musteri_ad ON musteri (lower(ad_soyad) text_pattern_ops);</code></pre><pre><code>SELECT musteri_id, ad_soyad, telefon, kayit_tarihi
+ORDER BY eklenme</code></pre><figure style="width:108.6mm"><div class="kirp" style="height:76.0mm"><img src="ekran/02_masalar.png" alt="Salon ekranı (v_masa_durumu)" style="width:108.6mm"></div><figcaption>Salon ekranı (v_masa_durumu)</figcaption></figure><figure style="width:115.2mm"><div class="kirp" style="height:76.0mm"><img src="ekran/04_mutfak.png" alt="Mutfak ekranı (v_mutfak_kuyrugu)" style="width:115.2mm"></div><figcaption>Mutfak ekranı (v_mutfak_kuyrugu)</figcaption></figure></section><section><h2><span class="no">7</span>Index</h2><p class="req">Müşteri aramasında iki index kullanıyoruz: telefon için <code>idx_musteri_telefon</code>, isim için <code>idx_musteri_ad</code>. Aramayı LIKE '0532%' gibi yaptığımız için <code>text_pattern_ops</code> gerekiyor. Tablo küçük olunca PostgreSQL index kullanmayabiliyor, o yüzden musteri tablosuna 1220 kayıt ekledik. Index'in kullanıldığı SQL panelindeki EXPLAIN çıktısından görülüyor.</p><pre><code>CREATE INDEX idx_musteri_telefon ON musteri (telefon text_pattern_ops);</code></pre><pre><code>CREATE INDEX idx_musteri_ad ON musteri (lower(ad_soyad) text_pattern_ops);</code></pre><pre><code>SELECT musteri_id, ad_soyad, telefon, kayit_tarihi
 FROM musteri
 WHERE telefon LIKE :desen
 ORDER BY telefon
-LIMIT 25</code></pre><figure><img src="ekran/05_rezervasyon_index.png" alt="Telefonla müşteri arama; geliştirici panelindeki EXPLAIN planı idx_musteri_telefon index&#x27;ini gösteriyor"><figcaption>Telefonla müşteri arama; geliştirici panelindeki EXPLAIN planı idx_musteri_telefon index&#x27;ini gösteriyor</figcaption></figure></section><section><h2><span class="no">8</span>Sequence ile otomatik değer</h2><p class="req"><code>siparis_seq</code> (1001'den) sipariş numarasını, <code>urun_seq</code> (100'den) ürün kodunu üretir. Arayüzden INSERT'te id verilmez; sequence DEFAULT ile atar ve yeni numara ekranda gösterilir.</p><pre><code>CREATE SEQUENCE urun_seq    START WITH 100  INCREMENT BY 1 NO CYCLE;   -- menü ürün kodu</code></pre><pre><code>CREATE SEQUENCE siparis_seq START WITH 1001 INCREMENT BY 1 NO CYCLE;   -- adisyon / sipariş no</code></pre><pre><code>siparis_id  INTEGER  PRIMARY KEY DEFAULT nextval(&#x27;siparis_seq&#x27;)</code></pre><pre><code>INSERT INTO siparis (masa_id, personel_id, musteri_id, kisi_sayisi)
+LIMIT 25</code></pre><figure style="width:109.4mm"><div class="kirp" style="height:76.0mm"><img src="ekran/05_rezervasyon_index.png" alt="Telefonla arama, sağdaki EXPLAIN çıktısında idx_musteri_telefon kullanılıyor" style="width:109.4mm"></div><figcaption>Telefonla arama, sağdaki EXPLAIN çıktısında idx_musteri_telefon kullanılıyor</figcaption></figure></section><section><h2><span class="no">8</span>Sequence</h2><p class="req"><code>siparis_seq</code> 1001'den başlayıp adisyon numarasını, <code>urun_seq</code> 100'den başlayıp ürün kodunu veriyor. INSERT'te id göndermiyoruz, DEFAULT ile sequence'tan geliyor. Verilen numara ekranda çıkıyor.</p><pre><code>CREATE SEQUENCE urun_seq    START WITH 100  INCREMENT BY 1 NO CYCLE;   -- menü ürün kodu</code></pre><pre><code>CREATE SEQUENCE siparis_seq START WITH 1001 INCREMENT BY 1 NO CYCLE;   -- adisyon / sipariş no</code></pre><pre><code>siparis_id  INTEGER  PRIMARY KEY DEFAULT nextval(&#x27;siparis_seq&#x27;)</code></pre><pre><code>INSERT INTO siparis (masa_id, personel_id, musteri_id, kisi_sayisi)
 VALUES (:masa_id, :personel_id, :musteri_id, :kisi_sayisi)
 RETURNING siparis_id</code></pre><pre><code>INSERT INTO urun (kategori_id, ad, fiyat, hazirlama_dk)
 VALUES (:kategori_id, :ad, :fiyat, :hazirlama_dk)
-RETURNING urun_id</code></pre></section><section><h2><span class="no">9</span>UNION / INTERSECT / EXCEPT</h2><p class="req">Üçü de kullanılır: masa hareket geçmişi (UNION), satılmayan ürünler (EXCEPT), sadık müşteriler (INTERSECT).</p><pre><code>SELECT u.urun_id, u.ad, k.ad AS kategori, u.fiyat
+RETURNING urun_id</code></pre></section><section><h2><span class="no">9</span>UNION / INTERSECT / EXCEPT</h2><p class="req">Üçünü de Raporlar ekranında kullandık. EXCEPT menüde olup seçilen tarihlerde hiç satılmayan ürünleri, UNION bir masanın o günkü rezervasyon ve adisyon hareketlerini, INTERSECT hem rezervasyonla gelmiş hem son günlerde sipariş vermiş müşterileri buluyor.</p><pre><code>SELECT u.urun_id, u.ad, k.ad AS kategori, u.fiyat
 FROM urun u
 JOIN kategori k ON k.kategori_id = u.kategori_id
 WHERE u.aktif
@@ -223,7 +227,7 @@ JOIN urun u     ON u.urun_id = sk.urun_id
 JOIN kategori k ON k.kategori_id = u.kategori_id
 WHERE s.durum = &#x27;odendi&#x27;
   AND s.acilis &gt;= :bas AND s.acilis &lt; CAST(:bit AS date) + 1
-ORDER BY kategori, ad</code></pre><pre><code>SELECT r.zaman AS zaman, &#x27;Rezervasyon&#x27; AS olay,
+ORDER BY kategori, ad</code></pre><pre class=uzun><code>SELECT r.zaman AS zaman, &#x27;Rezervasyon&#x27; AS olay,
        mu.ad_soyad || &#x27; · &#x27; || r.kisi_sayisi || &#x27; kişi&#x27; AS detay, r.durum AS durum
 FROM rezervasyon r
 JOIN musteri mu ON mu.musteri_id = r.musteri_id
@@ -252,7 +256,7 @@ FROM musteri mu
 JOIN siparis s ON s.musteri_id = mu.musteri_id
 WHERE s.durum = &#x27;odendi&#x27;
   AND s.acilis &gt;= CURRENT_DATE - CAST(:gun AS int)
-ORDER BY ad_soyad</code></pre><figure><img src="ekran/12_rapor_except.png" alt="Raporlar › Satılmayan Ürünler (EXCEPT)"><figcaption>Raporlar › Satılmayan Ürünler (EXCEPT)</figcaption></figure><figure><img src="ekran/13_rapor_union.png" alt="Raporlar › Masa Hareketleri (UNION)"><figcaption>Raporlar › Masa Hareketleri (UNION)</figcaption></figure><figure><img src="ekran/14_rapor_intersect.png" alt="Raporlar › Sadık Müşteriler (INTERSECT)"><figcaption>Raporlar › Sadık Müşteriler (INTERSECT)</figcaption></figure></section><section><h2><span class="no">10</span>Aggregate fonksiyonlar ve HAVING</h2><p class="req">Garson performansı COUNT, SUM, AVG kullanır; alt sınırı arayüzden girilen HAVING koşuluyla süzülür.</p><pre><code>SELECT p.ad_soyad,
+ORDER BY ad_soyad</code></pre><figure style="width:179.0mm"><div class="kirp" style="height:57.4mm"><img src="ekran/12_rapor_except.png" alt="Satılmayan ürünler (EXCEPT)" style="width:179.0mm"></div><figcaption>Satılmayan ürünler (EXCEPT)</figcaption></figure><figure style="width:179.0mm"><div class="kirp" style="height:41.9mm"><img src="ekran/13_rapor_union.png" alt="Masa hareketleri (UNION)" style="width:179.0mm"></div><figcaption>Masa hareketleri (UNION)</figcaption></figure><figure style="width:145.9mm"><div class="kirp" style="height:76.0mm"><img src="ekran/14_rapor_intersect.png" alt="Sadık müşteriler (INTERSECT)" style="width:145.9mm"></div><figcaption>Sadık müşteriler (INTERSECT)</figcaption></figure></section><section><h2><span class="no">10</span>Aggregate ve HAVING</h2><p class="req">Garson performansı raporunda COUNT, SUM ve AVG var. Ekrandan girilen en az adisyon sayısı HAVING'e gidiyor, altında kalan garsonlar listede çıkmıyor.</p><pre><code>SELECT p.ad_soyad,
        COUNT(s.siparis_id)               AS siparis_sayisi,
        SUM(s.kisi_sayisi)                AS misafir,
        SUM(s.odenen_tutar)               AS ciro,
@@ -264,14 +268,14 @@ WHERE s.durum = &#x27;odendi&#x27;
   AND s.acilis &gt;= :bas AND s.acilis &lt; CAST(:bit AS date) + 1
 GROUP BY p.personel_id, p.ad_soyad
 HAVING COUNT(s.siparis_id) &gt;= :min_siparis
-ORDER BY ciro DESC</code></pre><figure><img src="ekran/11_rapor_garson_having.png" alt="Raporlar › Personel Performansı (HAVING)"><figcaption>Raporlar › Personel Performansı (HAVING)</figcaption></figure></section><section><h2><span class="no">11</span>Parametreli 3+ fonksiyon, record ve cursor</h2><p class="req">Dört fonksiyon arayüzden parametre alır. <code>fn_adisyon</code> parametreli cursor'u OPEN/FETCH/CLOSE ile, <code>fn_en_cok_satanlar</code> FOR ... IN cursor ile dolaşır; ikisi de RECORD kullanır, fn_adisyon CREATE TYPE ile tanımlı <code>adisyon_satiri</code> döndürür.</p><pre><code>CREATE TYPE adisyon_satiri AS (
+ORDER BY ciro DESC</code></pre><figure style="width:179.0mm"><div class="kirp" style="height:67.9mm"><img src="ekran/11_rapor_garson_having.png" alt="Garson performansı (HAVING)" style="width:179.0mm"></div><figcaption>Garson performansı (HAVING)</figcaption></figure></section><section><h2><span class="no">11</span>3 SQL fonksiyonu, record ve cursor</h2><p class="req">Ekrandan parametre alan dört fonksiyon var. <code>fn_adisyon</code> adisyonun dökümünü ve indirimli toplamı, <code>fn_en_cok_satanlar</code> iki tarih arasında en çok satanları, <code>fn_musait_masalar</code> uygun masaları, <code>fn_gunluk_ciro</code> o günün cirosunu veriyor. İlk ikisinde cursor ve record var. fn_adisyon'da cursor'ı OPEN, FETCH, CLOSE ile, fn_en_cok_satanlar'da FOR döngüsüyle kullandık.</p><pre><code>CREATE TYPE adisyon_satiri AS (
     sira         INTEGER,
     aciklama     VARCHAR(80),
     adet         INTEGER,
     birim_fiyat  NUMERIC(10,2),
     tutar        NUMERIC(10,2),
     satir_turu   VARCHAR(12)      -- kalem | ara_toplam | indirim | kdv | toplam
-);</code></pre><pre><code>CREATE FUNCTION fn_adisyon(p_siparis_id INTEGER, p_indirim NUMERIC DEFAULT NULL)
+);</code></pre><pre class=uzun><code>CREATE FUNCTION fn_adisyon(p_siparis_id INTEGER, p_indirim NUMERIC DEFAULT NULL)
 RETURNS SETOF adisyon_satiri
 LANGUAGE plpgsql STABLE
 AS $$
@@ -338,7 +342,7 @@ BEGIN
     RETURN NEXT v_satir;
     RETURN;
 END;
-$$;</code></pre><pre><code>CREATE FUNCTION fn_en_cok_satanlar(p_bas DATE, p_bit DATE, p_limit INTEGER DEFAULT 10)
+$$;</code></pre><pre class=uzun><code>CREATE FUNCTION fn_en_cok_satanlar(p_bas DATE, p_bit DATE, p_limit INTEGER DEFAULT 10)
 RETURNS TABLE (sira INTEGER, urun_adi VARCHAR, kategori_adi VARCHAR,
                toplam_adet BIGINT, ciro NUMERIC, pay_yuzde NUMERIC,
                kumulatif_yuzde NUMERIC)
@@ -397,7 +401,7 @@ BEGIN
         RETURN NEXT;
     END LOOP;
 END;
-$$;</code></pre><pre><code>CREATE FUNCTION fn_musait_masalar(p_kisi INTEGER,
+$$;</code></pre><pre class=uzun><code>CREATE FUNCTION fn_musait_masalar(p_kisi INTEGER,
                                   p_zaman TIMESTAMP,
                                   p_bolge VARCHAR DEFAULT NULL)
 RETURNS TABLE (masa_id INTEGER, masa_no SMALLINT, bolge VARCHAR,
@@ -447,7 +451,7 @@ AS $$
       AND s.acilis &lt;  p_tarih + 1
     GROUP BY ROLLUP (kt.ad)
     ORDER BY GROUPING(kt.ad), SUM(k.adet * k.birim_fiyat) DESC;
-$$;</code></pre><figure><img src="ekran/10_rapor_en_cok_satanlar.png" alt="Popüler Ürün Analizi: fn_en_cok_satanlar (cursor + record)"><figcaption>Popüler Ürün Analizi: fn_en_cok_satanlar (cursor + record)</figcaption></figure><figure><img src="ekran/09_rapor_ciro.png" alt="Gün Sonu Z-Raporu: fn_gunluk_ciro (ROLLUP)"><figcaption>Gün Sonu Z-Raporu: fn_gunluk_ciro (ROLLUP)</figcaption></figure></section><section><h2><span class="no">12</span>2 trigger, arayüzden tetikleme ve bilgilendirme mesajı</h2><p class="req">Altı trigger vardır. Mesajlar <code>RAISE NOTICE</code> ile gönderilir; uygulama psycopg notice handler ile yakalayıp "Trigger" bildirimi olarak gösterir. Kural ihlalinde <code>RAISE EXCEPTION</code> işlemi geri alır.</p><pre><code>CREATE FUNCTION trg_fn_kalem_toplam()
+$$;</code></pre><figure style="width:153.3mm"><div class="kirp" style="height:76.0mm"><img src="ekran/10_rapor_en_cok_satanlar.png" alt="En çok satanlar (fn_en_cok_satanlar)" style="width:153.3mm"></div><figcaption>En çok satanlar (fn_en_cok_satanlar)</figcaption></figure><figure style="width:126.1mm"><div class="kirp" style="height:76.0mm"><img src="ekran/09_rapor_ciro.png" alt="Günlük ciro (fn_gunluk_ciro)" style="width:126.1mm"></div><figcaption>Günlük ciro (fn_gunluk_ciro)</figcaption></figure></section><section><h2><span class="no">12</span>Trigger ve bilgilendirme mesajı</h2><p class="req">Altı trigger var, ikisini buraya koyduk. İlki kalem eklenince, silinince ya da adedi değişince adisyon toplamını güncelliyor. İkincisi rezervasyonun saatini, kapasitesini ve çakışmasını kontrol ediyor. Mesajlar <code>RAISE NOTICE</code> ile geliyor, uygulama bunları alıp sol altta gösteriyor. Kurala uymayan işlemde <code>RAISE EXCEPTION</code> işlemi iptal ediyor, sebebi yine ekranda çıkıyor.</p><pre class=uzun><code>CREATE FUNCTION trg_fn_kalem_toplam()
 RETURNS TRIGGER
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -497,7 +501,7 @@ BEGIN
 END;
 $$;</code></pre><pre><code>CREATE TRIGGER trg_kalem_toplam
 AFTER INSERT OR DELETE OR UPDATE OF adet ON siparis_kalemi
-FOR EACH ROW EXECUTE PROCEDURE trg_fn_kalem_toplam();</code></pre><pre><code>CREATE FUNCTION trg_fn_rezervasyon_kontrol()
+FOR EACH ROW EXECUTE PROCEDURE trg_fn_kalem_toplam();</code></pre><pre class=uzun><code>CREATE FUNCTION trg_fn_rezervasyon_kontrol()
 RETURNS TRIGGER
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -551,7 +555,7 @@ BEGIN
 END;
 $$;</code></pre><pre><code>CREATE TRIGGER trg_rezervasyon_kontrol
 BEFORE INSERT OR UPDATE ON rezervasyon
-FOR EACH ROW EXECUTE PROCEDURE trg_fn_rezervasyon_kontrol();</code></pre><figure><img src="ekran/06_rezervasyon_trigger.png" alt="Çakışan rezervasyonu trigger engelledi"><figcaption>Çakışan rezervasyonu trigger engelledi</figcaption></figure></section><section><h2><span class="no">13</span>En az 2 farklı rol ve yetki</h2><p class="req">Uygulamada admin, garson ve mutfak profilleri vardır. Her profil bir veritabanı rolüne karşılık gelir (tf_admin, tf_garson, tf_mutfak); uygulama her işlemde <code>SET LOCAL ROLE</code> ile o role geçer, böylece yetkiyi PostgreSQL de GRANT'lerle ayrıca denetler.</p><pre><code>-- garson
+FOR EACH ROW EXECUTE PROCEDURE trg_fn_rezervasyon_kontrol();</code></pre><figure style="width:95.7mm"><div class="kirp" style="height:76.0mm"><img src="ekran/06_rezervasyon_trigger.png" alt="Aynı masaya yakın saatte ikinci rezervasyonu trigger engelliyor" style="width:95.7mm"></div><figcaption>Aynı masaya yakın saatte ikinci rezervasyonu trigger engelliyor</figcaption></figure></section><section><h2><span class="no">13</span>En az 2 farklı rol ve yetki</h2><p class="req">Üç rol var: admin, garson, mutfak. Her birinin veritabanında da rolü var (tf_admin, tf_garson, tf_mutfak). Uygulama her işlemde <code>SET LOCAL ROLE</code> ile giriş yapan kişinin rolüne geçiyor. Yani yetkiyi sadece ekranda değil, GRANT ile veritabanında da kontrol ediyoruz. Örneğin garson fiyat değiştirmeyi denerse PostgreSQL izin vermiyor.</p><pre><code>-- garson
 GRANT SELECT ON masa, kategori, urun TO tf_garson;
 GRANT SELECT (personel_id, ad_soyad, rol, aktif) ON personel TO tf_garson;   -- sifre_hash hariç
 GRANT SELECT, INSERT          ON musteri        TO tf_garson;
@@ -568,11 +572,14 @@ GRANT EXECUTE ON FUNCTION fn_musait_masalar(INTEGER, TIMESTAMP, VARCHAR),
                           fn_masa_durum_hesapla(INTEGER) TO tf_garson;
 -- garson menüyü değiştiremez, raporları göremez</code></pre><pre><code>GRANT SELECT ON v_mutfak_kuyrugu TO tf_mutfak;
 GRANT SELECT (kalem_id, siparis_id, durum) ON siparis_kalemi TO tf_mutfak;
-GRANT UPDATE (durum)                       ON siparis_kalemi TO tf_mutfak;</code></pre><pre><code>GRANT tf_admin, tf_garson, tf_mutfak TO tf_app;</code></pre><pre><code>SET LOCAL ROLE tf_garson;   -- app/db.py: her işlemin başında</code></pre><figure><img src="ekran/08_menu_garson_yetki.png" alt="Garson menüde &#x27;Fiyatı düzenle&#x27;ye bastı → PostgreSQL (tf_garson) yetkiyi reddetti"><figcaption>Garson menüde &#x27;Fiyatı düzenle&#x27;ye bastı → PostgreSQL (tf_garson) yetkiyi reddetti</figcaption></figure><figure><img src="ekran/15_yonetim.png" alt="Yönetim › Rol yetkileri: tablo/kolon bazlı GRANT&#x27;lar ve sequence durumu"><figcaption>Yönetim › Rol yetkileri: tablo/kolon bazlı GRANT&#x27;lar ve sequence durumu</figcaption></figure></section>
+GRANT UPDATE (durum)                       ON siparis_kalemi TO tf_mutfak;</code></pre><pre><code>GRANT tf_admin, tf_garson, tf_mutfak TO tf_app;</code></pre><pre><code>SET LOCAL ROLE tf_garson;   -- app/db.py: her işlemin başında</code></pre><figure style="width:156.3mm"><div class="kirp" style="height:76.0mm"><img src="ekran/08_menu_garson_yetki.png" alt="Garson fiyatı düzenlemeye çalışınca PostgreSQL reddediyor" style="width:156.3mm"></div><figcaption>Garson fiyatı düzenlemeye çalışınca PostgreSQL reddediyor</figcaption></figure><figure style="width:151.2mm"><div class="kirp" style="height:76.0mm"><img src="ekran/15_yonetim.png" alt="Yönetim ekranında rollerin tablo yetkileri" style="width:151.2mm"></div><figcaption>Yönetim ekranında rollerin tablo yetkileri</figcaption></figure></section>
 
-<section><h2>Kurulum ve çalıştırma</h2>
-<pre><code>python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
-PGUSER=postgres ./scripts/setup_db.sh          # tableflow veritabanını kurar (Windows: scripts\setup_db.bat)
-.venv/bin/uvicorn app.main:app                 # http://127.0.0.1:8000</code></pre>
-<p>Örnek hesaplar: admin / admin123 · ayse / garson123 · mutfak / mutfak123</p></section>
+<section><h2>Çalıştırma</h2>
+<pre><code>python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+PGUSER=postgres ./scripts/setup_db.sh
+./run.sh</code></pre>
+<p>Sonra http://127.0.0.1:8000 adresi açılıyor. <code>setup_db.sh</code> sadece tableflow veritabanını silip baştan kuruyor.
+PostgreSQL farklı porttaysa <code>PGPORT=5433</code> gibi verilebilir. Windows'ta <code>scripts\setup_db.bat</code> var.</p>
+<p>Giriş için: admin / admin123, ayse / garson123, mutfak / mutfak123</p></section>
 </body></html>
