@@ -73,14 +73,14 @@ def bir_isareti(x, y, yon, opsiyonel=False):
 
 
 def kaz_ayagi(x, y, yon):
-    """'N' tarafı: kaz ayağı (crow's foot)."""
+    """'N' tarafı: kaz ayağı + çember (sıfır veya çok)."""
     dx, dy = yon
     px, py = -dy, dx
     bx, by = x + dx * 16, y + dy * 16
     s = [f'<line x1="{bx}" y1="{by}" x2="{x + px * 9}" y2="{y + py * 9}" class="r"/>',
          f'<line x1="{bx}" y1="{by}" x2="{x}" y2="{y}" class="r"/>',
          f'<line x1="{bx}" y1="{by}" x2="{x - px * 9}" y2="{y - py * 9}" class="r"/>',
-         f'<line x1="{bx + dx * 6 + px * 7}" y1="{by + dy * 6 + py * 7}" x2="{bx + dx * 6 - px * 7}" y2="{by + dy * 6 - py * 7}" class="r"/>']
+         f'<circle cx="{bx + dx * 5}" cy="{by + dy * 5}" r="5" fill="#fff" class="r"/>']
     return "".join(s)
 
 
@@ -138,7 +138,7 @@ def main():
 {''.join(rels)}
 {''.join(entity_svg(n) for n in ENTITIES)}
 <text x="30" y="{alt("islem_log") + 22}" class="ty">trigger'ların yazdığı olay kaydı (ilişkisiz)</text>
-<text x="30" y="{lejant_y}" font-size="12" fill="#6b7486">PK birincil anahtar · FK yabancı anahtar · U unique · ─┤├ tam olarak bir · ─○┤ sıfır veya bir · ─&lt; çok</text>
+<text x="30" y="{lejant_y}" font-size="12" fill="#6b7486">PK birincil anahtar · FK yabancı anahtar · U unique · ─┤├ tam olarak bir · ─○┤ sıfır veya bir · ─○&lt; sıfır veya çok</text>
 </svg>
 '''
     OUT.parent.mkdir(exist_ok=True)
