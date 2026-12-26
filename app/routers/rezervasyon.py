@@ -1,5 +1,6 @@
 """Rezervasyon ekranı: müşteri arama (index), uygun masa bulma (fonksiyon),
 rezervasyon kaydı (trigger) ve günün rezervasyon listesi (view)."""
+import re
 from datetime import date, datetime, time, timedelta
 from urllib.parse import urlencode
 
@@ -70,7 +71,9 @@ def rezervasyon(request: Request, q: str = "", musteri_id: int | None = None,
         musait = oku(request, user, lambda t: t.all(Q.MUSAIT_MASALAR, kisi=kisi, zaman=zaman,
                                                     bolge=bolge or None), [])
 
-    index_adi = next((p.split(" on ")[1].split()[0] for p in plan if "Index" in p and " on " in p), None)
+    # "Index Scan using idx on tablo" ya da "Bitmap Index Scan on idx"
+    bulunan = re.search(r"Index (?:Only )?Scan (?:Backward )?(?:using|on) (\w+)", "\n".join(plan))
+    index_adi = bulunan.group(1) if bulunan else None
 
     durum = {"q": q, "musteri_id": musteri_id or "", "kisi": kisi or "", "gun": secili_gun.isoformat(),
              "saat": secili_saat.strftime("%H:%M"), "bolge": bolge, "liste_tarihi": listele.isoformat()}
